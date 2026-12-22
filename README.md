@@ -18,4 +18,4 @@ npm run dev
 O workflow publica o conteúdo de `dist` quando há push para `main`. No
 repositório, selecione **Settings → Pages → Build and deployment → GitHub
 Actions**. O endereço esperado será
-`https://julioaiublima-ui.github.io/dados-do-destino/`.
+`https://julioaiublima-ui.github.io/simulador-de-dados-de-rpg/`.
