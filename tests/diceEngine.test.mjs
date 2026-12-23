@@ -107,7 +107,16 @@ test('mixed dice groups and signed modifiers share one roll result', () => {
   assert.equal(result.naturalTotal, 8)
   assert.equal(result.modifier, -3)
   assert.equal(result.total, 5)
+  assert.equal(result.detail, '2 + 5 + 1 − 3 = 5')
   assert.equal(result.groups.length, 3)
+})
+
+test('mixed-dice calculation detail shows every rolled value and the verified total', () => {
+  const result = rollDiceFormula('4d12 + 1d20', { randomInt: sequence(6, 9, 1, 4, 13) })
+
+  assert.deepEqual(result.groups.map((group) => group.kind === 'dice' ? group.subtotal : group.signedValue), [24, 14])
+  assert.equal(result.total, 38)
+  assert.equal(result.detail, '7 + 10 + 2 + 5 + 14 = 38')
 })
 
 test('keep and discard modifiers preserve kept dice indexes', () => {

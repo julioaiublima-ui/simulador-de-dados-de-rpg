@@ -86,3 +86,11 @@ test('roll sound still plays when animation is disabled or reduced by system pre
 
   assert.match(rollFormula, /else\{playRollSound\(evaluation\.visual\.length\);/)
 })
+
+test('result view displays the complete calculation returned by the dice engine', () => {
+  assert.match(page, /id="calculationSummary"[^>]*aria-live="polite"/)
+  assert.match(inlineModule, /detail:result\.detail/)
+  assert.match(inlineModule, /\$\('calculationDetail'\)\.textContent=evaluation\.detail/)
+  assert.match(inlineModule, /\$\('calculationSummary'\)\.hidden=false/)
+  assert.match(inlineModule, /\$\('calculationSummary'\)\.hidden=true/)
+})

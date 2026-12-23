@@ -121,6 +121,8 @@ button:focus-visible,input:focus-visible,select:focus-visible { outline:2px soli
 .value-token { min-width:27px; text-align:center; border-radius:6px; padding:4px 6px; border:1px solid #62516d; color:#ddd0e2; background:#33283c; font-size:10px; }
 .value-token.kept { color:#251d24; background:#e0c58e; border-color:#f1dcae; font-weight:900; }
 .value-token.dropped { opacity:.42; text-decoration:line-through; }
+.calculation-summary { margin-top:10px; padding:10px 12px; border:1px solid #806b52; border-radius:9px; background:linear-gradient(120deg,#302638,#241d2b); color:#f1d69c; font-size:12px; font-weight:800; line-height:1.5; overflow-wrap:anywhere; }
+.calculation-summary strong { display:block; margin-bottom:3px; color:#bba781; font-size:9px; letter-spacing:.14em; text-transform:uppercase; }
 .section { padding:15px 16px; }
 .section + .section { border-top:1px solid #493b53; }
 .section-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:11px; }
@@ -257,7 +259,7 @@ details[open] .rotate-icon { transform:rotate(180deg); }
     <aside class="right-stack">
       <section class="panel">
         <div class="result-box"><div class="result-caption">Resultado da rolagem</div><div class="result-total" id="resultTotal">—</div><div class="result-sub" id="resultSub">Aguardando sua rolagem</div><div class="result-actions"><button class="small-btn" id="copyResult">Copiar resultado</button><button class="small-btn" id="repeatResult" disabled>Repetir</button></div></div>
-        <div class="breakdown"><h3>Detalhamento</h3><div class="break-list" id="breakdownList"><div class="empty">Os dados individuais aparecerão aqui.</div></div></div>
+        <div class="breakdown"><h3>Detalhamento</h3><div class="break-list" id="breakdownList"><div class="empty">Os dados individuais aparecerão aqui.</div></div><div class="calculation-summary" id="calculationSummary" aria-live="polite" hidden><strong>Conta completa</strong><span id="calculationDetail"></span></div></div>
       </section>
 
       <section class="panel">
@@ -426,7 +428,7 @@ function evaluateFormula(formula) {
  const groups=result.groups.map(group=>group.kind==='constant'
   ?{label:`Modificador ${group.signedValue>=0?'+':''}${group.signedValue}`,sum:group.signedValue,constant:true}
   :{label:group.label,values:group.values,kept:new Set(group.keptIndices),subtotal:group.subtotal,signed:group.signedSubtotal,sign:group.sign,termIndex:group.termIndex});
- return {formula:result.formula,total:result.total,groups,visual:result.visual};
+ return {formula:result.formula,total:result.total,detail:result.detail,groups,visual:result.visual};
 }
 
 const materialPalettes={
@@ -802,6 +804,7 @@ function failPhysicsRoll(error){
  console.error('A simulação física dos dados falhou.',error);
  physicsRoll=null;isRolling=false;dice=[];setControlsDisabled(false);
  $('resultTotal').textContent='—';$('resultSub').textContent='A rolagem física não foi concluída.';
+ $('calculationSummary').hidden=true;
  $('formulaError').textContent=`Não foi possível concluir a rolagem física: ${error.message}`;
  drawScene();
 }
@@ -863,12 +866,13 @@ function runFormula(formula,meta={}){
   if(isRolling)return;let evaluation;
   try{evaluation=evaluateFormula(formula);}catch(error){if(!(error instanceof DiceFormulaError))throw error;$('formulaError').textContent=error.message;return;}
   $('formulaError').textContent='';
+  $('calculationSummary').hidden=true;
   const shouldAnimate=settings.animation&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(shouldAnimate){animatePhysicsRoll(evaluation,meta);}
   else{playRollSound(evaluation.visual.length);dice=buildVisualDice(evaluation);dice.forEach(d=>d.rotation=d.end);drawScene();finishRoll(evaluation,meta);}
 }
 function setControlsDisabled(disabled){$('rollBtn').disabled=disabled;document.querySelectorAll('.quantity-change,#poolModifier,#rollBonus,#formulaInput,.modifier-change,#presetAdvantage,#presetDisadvantage,#resetModifiers').forEach(el=>el.disabled=disabled);updateRollModifierStepper(disabled);}
-function finishRoll(evaluation,meta){isRolling=false;physicsRoll=null;setControlsDisabled(false);$('resultTotal').textContent=String(evaluation.total);$('resultSub').textContent=`${formatFormulaForDisplay(evaluation.formula)} · ${evaluation.visual.length} dado(s) · ${meta.label||'Rolagem personalizada'}`;renderBreakdown(evaluation);$('repeatResult').disabled=false;lastRoll={formula:evaluation.formula,meta:{...meta},evaluation};}
+function finishRoll(evaluation,meta){isRolling=false;physicsRoll=null;setControlsDisabled(false);$('resultTotal').textContent=String(evaluation.total);$('resultSub').textContent=`${formatFormulaForDisplay(evaluation.formula)} · ${evaluation.visual.length} dado(s) · ${meta.label||'Rolagem personalizada'}`;renderBreakdown(evaluation);$('calculationDetail').textContent=evaluation.detail;$('calculationSummary').hidden=false;$('repeatResult').disabled=false;lastRoll={formula:evaluation.formula,meta:{...meta},evaluation};}
 function renderBreakdown(evaluation){const box=$('breakdownList');box.innerHTML='';evaluation.groups.forEach(group=>{const row=document.createElement('div');row.className='break-row';const top=document.createElement('div');top.className='break-top';const formula=document.createElement('span');formula.className='break-formula';formula.textContent=formatFormulaForDisplay(group.label);const subtotal=document.createElement('span');subtotal.className='break-total';const signed=group.constant?group.sum:group.signed;subtotal.textContent=`${signed>=0?'+':''}${signed}`;top.append(formula,subtotal);row.append(top);if(!group.constant){const vals=document.createElement('div');vals.className='die-values';group.values.forEach((v,i)=>{const token=document.createElement('span');token.className='value-token '+(group.kept.has(i)?'kept':'dropped');token.textContent=String(v);token.title=group.kept.has(i)?'Mantido':'Descartado';vals.append(token);});row.append(vals);}box.append(row);});}
 function copyResult(){if(!lastRoll)return;const e=lastRoll.evaluation;const text=`${formatFormulaForDisplay(lastRoll.formula)} = ${e.total}\n${e.groups.map(g=>`${formatFormulaForDisplay(g.label)}: ${g.constant?g.signed:g.values.map((v,i)=>g.kept.has(i)?`[${v}]`:v).join(', ')} => ${g.signed}`).join('\n')}`;if(navigator.clipboard?.writeText){navigator.clipboard.writeText(text).then(()=>{$('copyResult').textContent='Copiado!';setTimeout(()=>$('copyResult').textContent='Copiar resultado',1300);}).catch(()=>window.prompt('Copie o resultado:',text));}else window.prompt('Copie o resultado:',text);}
 

@@ -299,19 +299,26 @@ function getKeptIndices(
 function formatRollDetail(groups: DiceRollGroup[], total: number): string {
   const parts: string[] = []
   for (const group of groups) {
+    let sign: 1 | -1
+    let value: string
+
     if (group.kind === 'constant') {
-      parts.push(`${group.signedValue < 0 ? '− ' : '+ '}${Math.abs(group.signedValue)}`)
-      continue
+      sign = group.signedValue < 0 ? -1 : 1
+      value = String(Math.abs(group.signedValue))
+    } else {
+      sign = group.sign
+      const naturalValues = group.values.join(' + ')
+      const selectedValues = group.keptValues.join(' + ')
+      value = group.keptIndices.length === group.values.length
+        ? naturalValues
+        : `${naturalValues} → ${selectedValues}`
     }
 
-    const naturalValues = group.values.join(' + ')
-    const selectedValues = group.keptValues.join(' + ')
-    const selected = group.keptIndices.length === group.values.length
-      ? naturalValues
-      : `${naturalValues} → ${selectedValues}`
-    parts.push(group.sign < 0 ? `− (${selected})` : selected)
+    const operator = parts.length === 0
+      ? sign < 0 ? '− ' : ''
+      : sign < 0 ? ' − ' : ' + '
+    parts.push(`${operator}${sign < 0 && group.kind === 'dice' ? `(${value})` : value}`)
   }
 
-  if (parts.length && parts[0].startsWith('+ ')) parts.shift()
-  return `${parts.join(' ')} = ${total}`
+  return `${parts.join('')} = ${total}`
 }
