@@ -8,7 +8,9 @@ em `src/core/diceEngine.ts` executa as fórmulas sem `eval()`.
 
 Modelos disponíveis: D4, D6, D8, D10, D12, D20 e D%.
 
-Escolha quantidades pelos botões `+` e `−`, selecione a regra e ajuste o
+Escolha o modelo do dado; ao trocar para um modelo sem dados ativos, um dado do
+modelo atual é convertido para o selecionado, mantendo a quantidade total.
+Use os botões `+` e `−` para ajustar quantidades, selecione a regra e ajuste o
 modificador pelos botões `+` e `−`. A fórmula é montada automaticamente e não
 pode ser editada diretamente. A vantagem e a desvantagem aparecem por extenso
 na fórmula, em vez de usar códigos técnicos:

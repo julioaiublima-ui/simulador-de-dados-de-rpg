@@ -20,6 +20,7 @@ test('standalone page parses and delegates formula evaluation to the shared engi
   assert.match(inlineModule, /import \{ DiceFormulaError, rollDiceFormula \} from '\.\/src\/core\/diceEngine\.ts'/)
   assert.match(inlineModule, /rollDiceFormula\(formula,\{d100Mode:'percentile'\}\)/)
   assert.match(inlineModule, /createDicePhysicsSimulation/)
+  assert.match(inlineModule, /import \{ selectDieType \} from '\.\/src\/core\/diceSelection\.js'/)
   assert.match(inlineModule, /physicsRoll\.step/)
   assert.doesNotMatch(inlineModule, /function parseFormula|function evaluateTerms/)
 })
@@ -59,4 +60,20 @@ test('advantage formulas use readable labels in the UI while retaining the engin
   assert.match(inlineModule, /\$\('formulaInput'\)\.value=formatFormulaForDisplay\(formula\)/)
   assert.match(inlineModule, /runFormula\(buildFormulaFromControls\(\)\)/)
   assert.match(inlineModule, /formatFormulaForDisplay\(evaluation\.formula\)/)
+})
+
+test('choosing a new die type refreshes the generated formula and prior result', () => {
+  assert.match(inlineModule, /dieCounts=selectDieType\(dieCounts,selectedDieType,nextDieType\)/)
+  assert.match(inlineModule, /selectedDieType=nextDieType;[\s\S]*?refreshDiceBuilder\(\)/)
+})
+
+test('animated rolls hide previous dice values until the final face alignment completes', () => {
+  const animation = inlineModule.slice(
+    inlineModule.indexOf('function animatePhysicsRoll('),
+    inlineModule.indexOf('\nfunction runFormula('),
+  )
+
+  assert.match(animation, /Os dados estão rolando; o resultado final aparecerá quando pararem\./)
+  assert.match(animation, /breakdownList'\)\.innerHTML='<div class="empty">Aguardando o fim da rolagem para mostrar os valores finais\.<\/div>'/)
+  assert.ok(animation.indexOf('Aguardando o fim da rolagem') < animation.indexOf('requestAnimationFrame(animate)'))
 })

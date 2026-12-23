@@ -383,6 +383,7 @@ import {
   storeDiceImage,
 } from './src/appearance/diceImageStore.js'
 import { DiceFormulaError, rollDiceFormula } from './src/core/diceEngine.ts'
+import { selectDieType } from './src/core/diceSelection.js'
 import {
   DEFAULT_DICE_SETTINGS,
   loadDiceSettings,
@@ -813,7 +814,9 @@ function animatePhysicsRoll(evaluation,meta){
   physicsRoll=createDicePhysicsSimulation(dice,layouts,{width,height});
  }catch(error){failPhysicsRoll(error);return;}
  isRolling=true;setControlsDisabled(true);playRollSound(dice.length);
- $('resultTotal').textContent='✧';$('resultSub').textContent='Os dados estão rolando e colidindo com a mesa...';
+ $('resultTotal').textContent='✧';
+ $('resultSub').textContent='Os dados estão rolando; o resultado final aparecerá quando pararem.';
+ $('breakdownList').innerHTML='<div class="empty">Aguardando o fim da rolagem para mostrar os valores finais.</div>';
  let phase='physics',lastFrame=performance.now(),rollStarted=lastFrame,alignmentStarted=0,alignmentStates=[];
  const animate=now=>{
   const deltaSeconds=Math.max(0,(now-lastFrame)/1000);lastFrame=now;
@@ -961,7 +964,14 @@ async function migrateLegacyImages(){
 }
 
 function bindEvents(){
- document.querySelectorAll('[data-selected-die]').forEach(button=>button.addEventListener('click',()=>{selectedDieType=button.dataset.selectedDie;document.querySelectorAll('[data-selected-die]').forEach(item=>item.classList.toggle('active',item===button));renderDieQuantityControls();updateDicePreview();}));
+ document.querySelectorAll('[data-selected-die]').forEach(button=>button.addEventListener('click',()=>{
+  if(isRolling)return;
+  const nextDieType=button.dataset.selectedDie;
+  dieCounts=selectDieType(dieCounts,selectedDieType,nextDieType);
+  selectedDieType=nextDieType;
+  document.querySelectorAll('[data-selected-die]').forEach(item=>item.classList.toggle('active',item===button));
+  refreshDiceBuilder();
+ }));
  $('decreaseSelectedDie').addEventListener('click',()=>changeDieCount(selectedDieType,-1));
  $('increaseSelectedDie').addEventListener('click',()=>changeDieCount(selectedDieType,1));
  $('rollBtn').addEventListener('click',()=>runFormula(buildFormulaFromControls()));
