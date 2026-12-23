@@ -11,8 +11,9 @@ controles de rolagem, personalização, armazenamento local, animação física 
 testes automatizados. A fórmula de vantagem/desvantagem agora é apresentada em
 linguagem legível, sem expor a notação interna `kh1`/`kl1`.
 
-Os testes, o lint e o build locais passaram. A versão publicada ainda precisa
-ser confirmada após o workflow do GitHub Actions concluir o deploy.
+Os testes, o lint e o build locais passaram. O commit foi enviado para `main`,
+o workflow do GitHub Actions concluiu o deploy e a versão publicada foi
+verificada no navegador.
 
 ## O que foi feito
 
@@ -44,21 +45,21 @@ ser confirmada após o workflow do GitHub Actions concluir o deploy.
 - Teste funcional local: vantagem exibiu
   `2d20 (vantagem: mantém o maior)`; uma rolagem de exemplo obteve 7 e 4, manteve
   7 e apresentou total 7. A interface não expôs `kh1`.
-- A versão pública precisa ser revisitada depois que o workflow de publicação
-  terminar; o build local, por si só, não confirma o deploy.
+- GitHub Actions: [execução de publicação nº 3](https://github.com/julioaiublima-ui/simulador-de-dados-de-rpg/actions/runs/51205359291)
+  concluiu com sucesso para o commit `ac8ba8d`.
+- Teste funcional publicado: a página carregou com fórmula `1d20` somente para
+  leitura; vantagem exibiu `2d20 (vantagem: mantém o maior)`. Os dados 9 e 14
+  produziram total 14, mantendo o maior.
 
 ## O que falta fazer antes de considerar o teste funcional completo
 
-1. Confirmar no GitHub Actions que testes, lint, build e publicação passaram.
-2. Abrir a URL publicada e conferir a versão e a fórmula legível em uma rolagem
-   de vantagem e outra de desvantagem.
-3. Fazer uma rodada manual com todos os modelos, múltiplos dados, modificadores
+1. Fazer uma rodada manual com todos os modelos, múltiplos dados, modificadores
    positivos e negativos, limites e combinações de regras.
-4. Testar importação, aplicação, cancelamento, remoção e persistência de imagens
+2. Testar importação, aplicação, cancelamento, remoção e persistência de imagens
    globais e por face, inclusive após recarregar a página.
-5. Repetir a verificação visual em celular, tablet e desktop e nos navegadores
+3. Repetir a verificação visual em celular, tablet e desktop e nos navegadores
    usados pelo público.
-6. Verificar áudio, animação, movimento reduzido e sincronização da face final
+4. Verificar áudio, animação, movimento reduzido e sincronização da face final
    em uma sessão completa no navegador.
 
 ## O que ainda precisa de revisão
