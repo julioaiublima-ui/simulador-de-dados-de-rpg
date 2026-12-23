@@ -1,5 +1,6 @@
 export type DiceRule = 'normal' | 'advantage' | 'disadvantage'
 export type DicePoolModifier = 'kh' | 'kl' | 'dh' | 'dl'
+export const SUPPORTED_DICE_SIDES = [4, 6, 8, 10, 12, 20, 100] as const
 
 export type DiceRollOptions = {
   additionalModifier?: number
@@ -110,6 +111,9 @@ function parseFormula(formula: string): DiceFormulaTerm[] {
       }
       if (!Number.isSafeInteger(sides) || sides < 2 || sides > 1_000_000) {
         throw new DiceFormulaError('Cada dado deve ter entre 2 e 1.000.000 faces.')
+      }
+      if (!SUPPORTED_DICE_SIDES.some((supportedSides) => supportedSides === sides)) {
+        throw new DiceFormulaError(`O modelo d${sides} não está disponível. Use d4, d6, d8, d10, d12, d20 ou d100.`)
       }
       totalDice += count
       if (totalDice > 100) throw new DiceFormulaError('A rolagem pode ter no máximo 100 dados.')

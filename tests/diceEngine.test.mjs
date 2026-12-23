@@ -30,6 +30,26 @@ test('1d20 returns a result from 1 to 20', () => {
   assert.equal(highest.values[0], 20)
 })
 
+test('all supported models return only their legal face values', () => {
+  const models = new Map([
+    [4, [1, 2, 3, 4]],
+    [6, [1, 2, 3, 4, 5, 6]],
+    [8, [1, 2, 3, 4, 5, 6, 7, 8]],
+    [10, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]],
+    [12, Array.from({ length: 12 }, (_, index) => index + 1)],
+    [20, Array.from({ length: 20 }, (_, index) => index + 1)],
+    [100, [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]],
+  ])
+
+  for (const [sides, expected] of models) {
+    const options = { d100Mode: 'percentile' }
+    const min = rollDiceFormula(`1d${sides}`, { ...options, randomInt: () => 0 })
+    const max = rollDiceFormula(`1d${sides}`, { ...options, randomInt: (range) => range - 1 })
+    assert.equal(min.values[0], expected[0])
+    assert.equal(max.values[0], expected.at(-1))
+  }
+})
+
 test('2d6 sums both dice', () => {
   const result = rollDiceFormula('2d6', { randomInt: sequence(1, 4) })
 
@@ -131,5 +151,15 @@ test('out-of-range quantities and keep counts are rejected before rolling', () =
 
   assert.throws(() => rollDiceFormula('101d6', { randomInt }), DiceFormulaError)
   assert.throws(() => rollDiceFormula('2d6kh3', { randomInt }), DiceFormulaError)
+  assert.equal(rollCount, 0)
+})
+
+test('unsupported dice models fail before a visual roll can start', () => {
+  let rollCount = 0
+  const randomInt = () => { rollCount += 1; return 0 }
+
+  for (const formula of ['1d3', '1d5', '1d1000']) {
+    assert.throws(() => rollDiceFormula(formula, { randomInt }), /modelo d.*não está disponível/)
+  }
   assert.equal(rollCount, 0)
 })

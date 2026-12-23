@@ -19,9 +19,44 @@ test('standalone page parses and delegates formula evaluation to the shared engi
   assert.deepEqual(syntaxErrors, [])
   assert.match(inlineModule, /import \{ DiceFormulaError, rollDiceFormula \} from '\.\/src\/core\/diceEngine\.ts'/)
   assert.match(inlineModule, /rollDiceFormula\(formula,\{d100Mode:'percentile'\}\)/)
+  assert.match(inlineModule, /createDicePhysicsSimulation/)
+  assert.match(inlineModule, /physicsRoll\.step/)
   assert.doesNotMatch(inlineModule, /function parseFormula|function evaluateTerms/)
 })
 
 test('standalone interface no longer exposes roll history controls', () => {
   assert.doesNotMatch(page, /id="historyList"|id="clearHistory"|<h3>Histórico<\/h3>/)
+})
+
+test('standalone rule selector exposes only normal, advantage, and disadvantage', () => {
+  const options = [...page.matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g)]
+    .map(([, value, label]) => ({ value, label }))
+    .filter(({ value }) => ['none', 'adv', 'dis', 'kh', 'kl', 'dh', 'dl'].includes(value))
+
+  assert.deepEqual(options, [
+    { value: 'none', label: 'Normal · somar todos' },
+    { value: 'adv', label: 'Vantagem · D20 maior' },
+    { value: 'dis', label: 'Desvantagem · D20 menor' },
+  ])
+  assert.doesNotMatch(page, /id="modifierCount"|Manter maiores|Manter menores|Descartar menores|Descartar maiores/)
+})
+
+test('formula is generated from controls and the numeric modifier has dedicated steppers', () => {
+  assert.match(page, /id="formulaInput"[^>]*readonly[^>]*aria-readonly="true"/)
+  assert.match(page, /<label for="rollBonus">Modificador<\/label>/)
+  assert.match(page, /id="rollBonus"[^>]*readonly[^>]*aria-readonly="true"/)
+  assert.match(page, /id="decreaseRollBonus"[^>]*aria-label="Diminuir modificador"/)
+  assert.match(page, /id="increaseRollBonus"[^>]*aria-label="Aumentar modificador"/)
+  assert.match(inlineModule, /function changeRollModifier\(delta\)/)
+  assert.match(inlineModule, /runFormula\(buildFormulaFromControls\(\)\)/)
+  assert.doesNotMatch(inlineModule, /\$\('formulaInput'\)\.addEventListener\('input'/)
+})
+
+test('advantage formulas use readable labels in the UI while retaining the engine expression', () => {
+  assert.match(inlineModule, /function formatFormulaForDisplay\(formula\)/)
+  assert.match(inlineModule, /vantagem: mantém o maior/)
+  assert.match(inlineModule, /desvantagem: mantém o menor/)
+  assert.match(inlineModule, /\$\('formulaInput'\)\.value=formatFormulaForDisplay\(formula\)/)
+  assert.match(inlineModule, /runFormula\(buildFormulaFromControls\(\)\)/)
+  assert.match(inlineModule, /formatFormulaForDisplay\(evaluation\.formula\)/)
 })

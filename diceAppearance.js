@@ -1,8 +1,19 @@
 export const DICE_MODELS = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100']
 export const APPEARANCE_STORAGE_KEY = 'toca-do-coelho.dice-appearance-standalone.v1'
-export const MAX_IMAGE_SIZE_BYTES = 256 * 1024
-export const MAX_IMAGE_PIXELS = 4_000_000
+export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024
+export const MAX_IMAGE_PIXELS = 16_000_000
 export const MAX_TEXTURE_DATA_URL_LENGTH = 350_000
+export const IMAGE_REFERENCE_PREFIX = 'idb:'
+
+export const DICE_FACE_VALUES = Object.freeze({
+  d4: [1, 2, 3, 4],
+  d6: [1, 2, 3, 4, 5, 6],
+  d8: [1, 2, 3, 4, 5, 6, 7, 8],
+  d10: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+  d12: Array.from({ length: 12 }, (_, index) => index + 1),
+  d20: Array.from({ length: 20 }, (_, index) => index + 1),
+  d100: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+})
 
 export const DEFAULT_APPEARANCE = Object.freeze({
   numberColor: '#17131c',
@@ -13,9 +24,11 @@ export const DEFAULT_APPEARANCE = Object.freeze({
   material: 'resin',
   finish: 'satin',
   texture: null,
+  textureFit: 'cover',
   textureScale: 1,
   textureOffsetX: 0,
   textureOffsetY: 0,
+  textureRotation: 0,
 })
 
 const PALETTES = ['pearl', 'obsidian', 'amethyst', 'emerald', 'gold', 'crystal']
@@ -23,14 +36,16 @@ const MATERIALS = ['resin', 'metal', 'glass', 'stone']
 const FINISHES = ['matte', 'satin', 'glossy']
 const COLOR_PATTERN = /^#[\da-f]{6}$/i
 const IMAGE_DATA_URL_PATTERN = /^data:image\/(?:png|jpeg|webp);base64,[\da-z+/]+={0,2}$/i
+const IMAGE_REFERENCE_PATTERN = /^idb:[\w-]{8,128}$/
 const APPEARANCE_PROPERTIES = Object.keys(DEFAULT_APPEARANCE)
 
 export function createDefaultAppearanceSettings() {
-  return { version: 1, global: { ...DEFAULT_APPEARANCE }, individual: {} }
+  return { version: 2, global: { ...DEFAULT_APPEARANCE }, individual: {} }
 }
 
 export function resolveAppearance(settings, die) {
-  return { ...settings.global, ...settings.individual[die] }
+  const individual = settings.individual[die] ?? {}
+  return { ...settings.global, ...individual, faceTextures: { ...individual.faceTextures } }
 }
 
 export function updateAppearance(settings, scope, die, property, value) {
@@ -72,6 +87,53 @@ export function resetIndividualAppearance(settings, die) {
   return { ...settings, individual }
 }
 
+export function updateFaceTexture(settings, die, face, value) {
+  if (!isDiceModel(die) || !DICE_FACE_VALUES[die].includes(Number(face))) {
+    throw new Error('A face selecionada não pertence a este modelo de dado.')
+  }
+  if (!isRecord(value)) throw new Error('A imagem da face não é válida.')
+  const faceTexture = validateFaceTexture(value)
+  const current = settings.individual[die] ?? {}
+  return {
+    ...settings,
+    individual: {
+      ...settings.individual,
+      [die]: {
+        ...current,
+        faceTextures: { ...current.faceTextures, [face]: faceTexture },
+      },
+    },
+  }
+}
+
+export function removeFaceTexture(settings, die, face) {
+  if (!isDiceModel(die) || !DICE_FACE_VALUES[die].includes(Number(face))) {
+    throw new Error('A face selecionada não pertence a este modelo de dado.')
+  }
+  const individual = { ...settings.individual }
+  const current = { ...individual[die] }
+  const faceTextures = { ...current.faceTextures }
+  delete faceTextures[face]
+  if (Object.keys(faceTextures).length) current.faceTextures = faceTextures
+  else delete current.faceTextures
+  if (Object.keys(current).length) individual[die] = current
+  else delete individual[die]
+  return { ...settings, individual }
+}
+
+export function getAppearanceImageReferences(settings) {
+  const references = new Set()
+  const collect = (appearance) => {
+    if (isImageReference(appearance.texture)) references.add(appearance.texture)
+    for (const texture of Object.values(appearance.faceTextures ?? {})) {
+      if (isImageReference(texture.imageId)) references.add(texture.imageId)
+    }
+  }
+  collect(settings.global)
+  Object.values(settings.individual).forEach(collect)
+  return references
+}
+
 export function resetAllAppearance() {
   return createDefaultAppearanceSettings()
 }
@@ -85,14 +147,14 @@ export function validateImportedImage(file) {
     throw new Error('Escolha uma imagem PNG, JPEG ou WebP.')
   }
   if (file.size <= 0) throw new Error('O arquivo de imagem está vazio.')
-  if (file.size > MAX_IMAGE_SIZE_BYTES) throw new Error('A imagem deve ter no máximo 256 KB.')
+  if (file.size > MAX_IMAGE_SIZE_BYTES) throw new Error('A imagem deve ter no máximo 5 MB.')
 }
 
 export function validateImportedImageDimensions(width, height) {
   if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1) {
     throw new Error('As dimensões da imagem não são válidas.')
   }
-  if (width * height > MAX_IMAGE_PIXELS) throw new Error('A imagem não pode ultrapassar 4 milhões de pixels.')
+  if (width * height > MAX_IMAGE_PIXELS) throw new Error('A imagem não pode ultrapassar 16 milhões de pixels.')
 }
 
 export function isImageDataUrl(value) {
@@ -101,10 +163,14 @@ export function isImageDataUrl(value) {
     && IMAGE_DATA_URL_PATTERN.test(value)
 }
 
+export function isImageReference(value) {
+  return typeof value === 'string' && IMAGE_REFERENCE_PATTERN.test(value)
+}
+
 export function parseAppearanceSettings(serialized) {
   const parsed = JSON.parse(serialized)
   if (!isRecord(parsed)) throw new Error('O formato das configurações de aparência é inválido.')
-  if ('version' in parsed && parsed.version !== 1) {
+  if ('version' in parsed && parsed.version !== 1 && parsed.version !== 2) {
     throw new Error('A versão das configurações de aparência não é compatível.')
   }
 
@@ -115,11 +181,16 @@ export function parseAppearanceSettings(serialized) {
 
   for (const [die, value] of Object.entries(storedIndividual)) {
     if (!isDiceModel(die)) throw new Error(`O modelo de dado salvo não é compatível: ${die}.`)
-    const overrides = parsePatch(value)
+    if (!isRecord(value)) throw new Error('Uma configuração de aparência salva não é válida.')
+    const { faceTextures: storedFaceTextures, ...appearancePatch } = value
+    const overrides = parsePatch(appearancePatch)
+    if (storedFaceTextures !== undefined) {
+      overrides.faceTextures = parseFaceTextures(die, storedFaceTextures)
+    }
     if (Object.keys(overrides).length) individual[die] = overrides
   }
 
-  return { version: 1, global, individual }
+  return { version: 2, global, individual }
 }
 
 export function loadAppearanceSettings(storage) {
@@ -173,7 +244,11 @@ function validateProperty(property, value) {
     return value
   }
   if (property === 'texture') {
-    if (value !== null && !isImageDataUrl(value)) throw new Error('A imagem salva deve ser PNG, JPEG ou WebP e ter no máximo 256 KB.')
+    if (value === null || isImageDataUrl(value) || isImageReference(value)) return value
+    throw new Error('A imagem salva deve ser PNG, JPEG ou WebP e ter no máximo 5 MB.')
+  }
+  if (property === 'textureFit') {
+    if (value !== 'cover' && value !== 'contain') throw new Error('O ajuste da imagem não é reconhecido.')
     return value
   }
   if (property === 'textureScale') {
@@ -184,7 +259,36 @@ function validateProperty(property, value) {
     if (typeof value !== 'number' || value < -0.5 || value > 0.5) throw new Error('A posição da imagem deve ficar entre -50% e 50%.')
     return value
   }
+  if (property === 'textureRotation') {
+    if (typeof value !== 'number' || value < -180 || value > 180) throw new Error('A rotação da imagem deve ficar entre -180° e 180°.')
+    return value
+  }
   throw new Error('Propriedade de aparência desconhecida.')
+}
+
+function parseFaceTextures(die, value) {
+  if (!isRecord(value)) throw new Error('As imagens das faces estão inválidas.')
+  const faceTextures = {}
+  for (const [face, texture] of Object.entries(value)) {
+    if (!DICE_FACE_VALUES[die].includes(Number(face))) throw new Error(`A face ${face} não pertence ao modelo ${die}.`)
+    faceTextures[face] = validateFaceTexture(texture)
+  }
+  return faceTextures
+}
+
+function validateFaceTexture(value) {
+  if (!isImageReference(value.imageId)) throw new Error('A imagem da face precisa de uma referência IndexedDB válida.')
+  const scale = value.scale ?? 1
+  const offsetX = value.offsetX ?? 0
+  const offsetY = value.offsetY ?? 0
+  const rotation = value.rotation ?? 0
+  const fit = value.fit ?? 'cover'
+  if (typeof scale !== 'number' || scale < 0.25 || scale > 3) throw new Error('A escala da imagem deve ficar entre 25% e 300%.')
+  if (typeof offsetX !== 'number' || offsetX < -0.5 || offsetX > 0.5) throw new Error('A posição horizontal deve ficar entre -50% e 50%.')
+  if (typeof offsetY !== 'number' || offsetY < -0.5 || offsetY > 0.5) throw new Error('A posição vertical deve ficar entre -50% e 50%.')
+  if (typeof rotation !== 'number' || rotation < -180 || rotation > 180) throw new Error('A rotação da imagem deve ficar entre -180° e 180°.')
+  if (fit !== 'cover' && fit !== 'contain') throw new Error('O ajuste da imagem não é reconhecido.')
+  return { imageId: value.imageId, scale, offsetX, offsetY, rotation, fit }
 }
 
 function isRecord(value) {

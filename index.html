@@ -28,6 +28,7 @@ body { margin: 0; color: var(--site-on-background); background: var(--site-backg
 button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .55; }
+button:focus-visible,input:focus-visible,select:focus-visible { outline:2px solid #f1d69c; outline-offset:2px; }
 #app { min-height: 100vh; width: 100%; background-color: var(--site-background); color: var(--site-on-background); padding: calc(24px * var(--site-spacing-scale)); }
 .shell { width: min(1180px, 100%); margin: 0 auto; }
 .topbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:20px; }
@@ -80,9 +81,16 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .formula-box .text-input { margin-bottom:9px; color:#f2d79e; font-weight:800; }
 .formula-box .primary-btn { width:100%; flex:1; min-height:39px; }
 .modifier-title { color:#e9d9bc; font:normal 14px var(--site-font-heading); margin-bottom:8px; }
-.modifier-controls { display:grid; grid-template-columns:1.2fr .8fr .8fr; gap:7px; }
+.modifier-controls { display:grid; grid-template-columns:1.2fr .8fr; gap:7px; }
 .modifier-controls label { display:block; font-size:9px; color:#b9a9c5; margin-bottom:5px; }
 .modifier-controls input,.modifier-controls select { width:100%; min-width:0; padding:9px 7px; border:1px solid #62536d; border-radius:8px; background:#17131f; color:#f4ecdc; font-size:11px; }
+.modifier-stepper { display:grid; grid-template-columns:30px minmax(0,1fr) 30px; align-items:center; gap:5px; }
+.modifier-stepper button { height:35px; border:1px solid #806b52; border-radius:8px; background:#302438; color:#f0d69e; font-size:17px; line-height:1; }
+.modifier-stepper input { text-align:center; font-variant-numeric:tabular-nums; cursor:default; }
+.modifier-stepper input[readonly] { opacity:1; }
+.modifier-stepper input::-webkit-inner-spin-button,.modifier-stepper input::-webkit-outer-spin-button { margin:0; -webkit-appearance:none; }
+.modifier-stepper input[type=number] { appearance:textfield; }
+.formula-box .text-input[readonly] { cursor:default; }
 .modifier-note { color:#a99caf; font-size:9px; line-height:1.4; margin-top:7px; }
 .preset-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:9px; }
 .preset-actions .chip-btn { padding:6px 8px; }
@@ -142,10 +150,23 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .appearance-texture { display:grid; gap:7px; margin-top:9px; padding:9px; border:1px solid #594a64; border-radius:9px; background:#1b1722; }
 .appearance-texture input { width:100%; color:#c4b3cf; font-size:10px; }
 .appearance-texture-preview { display:block; max-width:100%; max-height:72px; border-radius:6px; object-fit:contain; }
+.appearance-image-meta { display:flex; align-items:center; gap:8px; min-width:0; color:#d8c9df; font-size:10px; }
+.appearance-image-meta span { overflow-wrap:anywhere; }
+.image-edit-actions { display:flex; flex-wrap:wrap; gap:6px; }
+.image-edit-actions button { flex:1 1 120px; }
+.appearance-face-editor { display:grid; gap:8px; margin-top:9px; padding:9px; border:1px solid #594a64; border-radius:9px; background:#1b1722; }
+.appearance-face-editor[hidden] { display:none; }
+.appearance-face-editor > label { display:grid; min-width:0; gap:5px; color:#b9a9c5; font-size:9px; }
+.appearance-face-editor select { width:100%; min-width:0; max-width:100%; box-sizing:border-box; padding:8px; border:1px solid #62536d; border-radius:8px; background:#17131f; color:#f4ecdc; font-size:10px; }
+.appearance-face-editor input[type=file] { display:block; width:100%; min-width:0; max-width:100%; box-sizing:border-box; overflow:hidden; color:#c4b3cf; font-size:10px; }
+.appearance-face-editor input[type=file]::file-selector-button { max-width:45%; margin-right:7px; padding:6px 8px; border:1px solid #62536d; border-radius:6px; background:#302438; color:#f4ecdc; font-size:10px; }
+.appearance-face-editor small { color:#a99caf; font-size:9px; line-height:1.4; }
+.appearance-face-controls { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.appearance-face-controls[hidden] { display:none; }
 .appearance-inheritance-note,.appearance-status { margin:8px 0 0; color:#a99caf; font-size:9px; line-height:1.45; }
 .appearance-status.error { color:#f0a4a4; }
 .appearance-preview { margin-top:10px; padding:9px; border:1px solid #594a64; border-radius:9px; background:#1b1722; color:#d7b980; font-size:9px; letter-spacing:.12em; text-transform:uppercase; }
-.appearance-preview canvas { display:block; width:100%; height:128px; margin-top:5px; pointer-events:none; }
+.appearance-preview canvas { display:block; width:100%; height:150px; margin-top:5px; pointer-events:none; }
 .appearance-reset { width:100%; margin-top:9px; }
 .range-row { display:grid; grid-template-columns:1fr auto; gap:8px; align-items:center; margin-top:10px; color:#bfb0c9; font-size:10px; }
 .range-row input { width:100%; accent-color:#d3ad70; }
@@ -175,7 +196,8 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 details[open] .rotate-icon { transform:rotate(180deg); }
 @media (max-width:850px) { .layout { grid-template-columns:1fr; } .right-stack { grid-template-columns:1fr 1fr; } .right-stack .panel:first-child { grid-column:1/-1; } }
 @media (max-width:700px) { .formula-layout { grid-template-columns:1fr; } }
-@media (max-width:570px) { #app { padding:12px; } .topbar { align-items:flex-start; } .brand h1 { font-size:22px; } .top-actions .ghost-btn { padding:8px; font-size:10px; } #diceCanvas { height:320px; } .right-stack { grid-template-columns:1fr; } .right-stack .panel:first-child { grid-column:auto; } .control-grid { grid-template-columns:1fr; } .control-grid .primary-btn { min-height:42px; } .dice-quantity-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .modifier-controls { grid-template-columns:1fr 1fr; } .modifier-controls > div:first-child { grid-column:1/-1; } }
+@media (max-width:570px) { #app { padding:12px; } .topbar { align-items:flex-start; flex-wrap:wrap; } .top-actions { flex-wrap:wrap; } .brand h1 { font-size:22px; } .top-actions .ghost-btn { padding:8px; font-size:10px; } #diceCanvas { height:320px; } .right-stack { grid-template-columns:1fr; } .right-stack .panel:first-child { grid-column:auto; } .control-grid { grid-template-columns:1fr; } .control-grid .primary-btn { min-height:42px; } .dice-quantity-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .modifier-controls { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .modifier-stepper { grid-template-columns:27px minmax(0,1fr) 27px; gap:4px; } }
+@media (max-width:420px) { .appearance-controls,.appearance-face-controls,.settings-grid { grid-template-columns:1fr; } .appearance-face-editor .image-edit-actions button { flex-basis:100%; } }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; } }
 </style>
 </head>
@@ -214,16 +236,15 @@ details[open] .rotate-icon { transform:rotate(180deg); }
 
         <div class="formula-layout">
           <div class="formula-box">
-            <label class="field-label" for="formulaInput">Fórmula montada</label>
-            <input class="text-input" id="formulaInput" value="1d20" readonly aria-label="Fórmula montada automaticamente">
+            <label class="field-label" for="formulaInput">Fórmula da rolagem</label>
+            <input class="text-input" id="formulaInput" value="1d20" aria-label="Fórmula montada automaticamente" autocomplete="off" spellcheck="false" readonly aria-readonly="true" inputmode="none">
             <button class="primary-btn" id="rollBtn">✦ ROLAR DADOS</button>
           </div>
           <div class="modifier-panel">
             <div class="modifier-title">Modificadores da rolagem</div>
             <div class="modifier-controls">
-              <div><label for="poolModifier">Regra dos dados</label><select id="poolModifier"><option value="none">Normal · somar todos</option><option value="adv">Vantagem · D20 maior</option><option value="dis">Desvantagem · D20 menor</option><option value="kh">Manter maiores</option><option value="kl">Manter menores</option><option value="dl">Descartar menores</option><option value="dh">Descartar maiores</option></select></div>
-              <div><label for="modifierCount">Quantidade</label><input id="modifierCount" type="number" min="1" max="19" value="1"></div>
-              <div><label for="rollBonus">Bônus / penalidade</label><input id="rollBonus" type="number" min="-999" max="999" value="0"></div>
+              <div><label for="poolModifier">Regra dos dados</label><select id="poolModifier"><option value="none">Normal · somar todos</option><option value="adv">Vantagem · D20 maior</option><option value="dis">Desvantagem · D20 menor</option></select></div>
+              <div><label for="rollBonus">Modificador</label><div class="modifier-stepper"><button type="button" class="modifier-change" id="decreaseRollBonus" aria-label="Diminuir modificador">−</button><input id="rollBonus" type="number" min="-999" max="999" step="1" value="0" readonly aria-readonly="true" inputmode="none"><button type="button" class="modifier-change" id="increaseRollBonus" aria-label="Aumentar modificador">+</button></div></div>
             </div>
             <div class="modifier-note" id="modifierNote">Escolha quantos dados de cada tipo quer rolar. A fórmula será atualizada automaticamente.</div>
             <div class="preset-actions"><button class="chip-btn" id="presetAdvantage">Vantagem</button><button class="chip-btn" id="presetDisadvantage">Desvantagem</button><button class="chip-btn" id="resetModifiers">Limpar modificadores</button></div>
@@ -271,16 +292,45 @@ details[open] .rotate-icon { transform:rotate(180deg); }
             <div class="appearance-field"><label for="appearanceFinish">Acabamento</label><select id="appearanceFinish"><option value="matte">Fosco</option><option value="satin">Acetinado</option><option value="glossy">Brilhante</option></select><button class="inherit-btn" type="button" data-inherit-property="finish" disabled>Herdando do global</button></div>
           </div>
           <div class="appearance-texture">
-            <label for="appearanceTexture">Textura ou imagem <small>PNG, JPEG ou WebP · até 256 KB</small></label>
+            <label for="appearanceTexture">Imagem em todas as faces <small>PNG, JPEG ou WebP · até 5 MB · também serve de padrão para faces sem imagem própria</small></label>
             <input id="appearanceTexture" type="file" accept="image/png,image/jpeg,image/webp">
             <img id="appearanceTexturePreview" class="appearance-texture-preview" alt="Prévia da textura personalizada" hidden>
-            <button id="removeAppearanceTexture" class="texture-remove" type="button">Remover imagem</button>
+            <div class="appearance-image-meta"><span id="appearanceTextureName">Nenhuma imagem selecionada</span></div>
+            <div class="image-edit-actions">
+              <button id="applyAppearanceTexture" class="texture-remove" type="button" hidden>Aplicar em todas as faces</button>
+              <button id="cancelAppearanceTexture" class="texture-remove" type="button" hidden>Cancelar edição</button>
+              <button id="removeAppearanceTexture" class="texture-remove" type="button">Remover imagem de todas as faces</button>
+            </div>
             <button class="inherit-btn" type="button" data-inherit-property="texture" disabled>Herdar do global</button>
+          </div>
+          <div class="appearance-face-editor" id="appearanceFaceEditor" hidden>
+            <label for="appearanceFace">Face sendo editada
+              <select id="appearanceFace"></select>
+            </label>
+            <small>Uma imagem individual substitui a textura geral somente nesta face. No D%, as faces são 10, 20, …, 00 (100).</small>
+            <label for="appearanceFaceTexture">Imagem desta face <small>Use uma arte diferente para cada resultado.</small></label>
+            <input id="appearanceFaceTexture" type="file" accept="image/png,image/jpeg,image/webp">
+            <div class="appearance-image-meta"><img id="appearanceFaceTexturePreview" class="appearance-texture-preview" alt="Prévia da imagem da face" hidden><span id="appearanceFaceTextureName">Herdando a imagem de todas as faces</span></div>
+            <div class="image-edit-actions">
+              <button id="applyFaceTexture" class="texture-remove" type="button" hidden>Aplicar nesta face</button>
+              <button id="cancelFaceTexture" class="texture-remove" type="button" hidden>Cancelar edição</button>
+              <button id="removeFaceTexture" class="texture-remove" type="button">Herdar imagem de todas as faces</button>
+            </div>
+            <div class="appearance-face-controls" id="faceTextureFramingControls" hidden>
+              <div class="appearance-field"><label for="faceTextureScale">Escala <output id="faceTextureScaleValue">100%</output></label><input id="faceTextureScale" type="range" min="0.25" max="3" step="0.05" value="1"></div>
+              <div class="appearance-field"><label for="faceTextureOffsetX">Posição horizontal <output id="faceTextureOffsetXValue">0%</output></label><input id="faceTextureOffsetX" type="range" min="-0.5" max="0.5" step="0.05" value="0"></div>
+              <div class="appearance-field"><label for="faceTextureOffsetY">Posição vertical <output id="faceTextureOffsetYValue">0%</output></label><input id="faceTextureOffsetY" type="range" min="-0.5" max="0.5" step="0.05" value="0"></div>
+              <div class="appearance-field"><label for="faceTextureRotation">Rotação <output id="faceTextureRotationValue">0°</output></label><input id="faceTextureRotation" type="range" min="-180" max="180" step="5" value="0"></div>
+              <div class="appearance-field"><label for="faceTextureFit">Ajuste da imagem</label><select id="faceTextureFit"><option value="cover">Preencher a face</option><option value="contain">Manter imagem inteira</option></select></div>
+              <button id="resetFaceTextureFraming" class="texture-remove" type="button">Restaurar enquadramento</button>
+            </div>
           </div>
           <div class="appearance-controls" id="textureFramingControls" hidden>
             <div class="appearance-field"><label for="textureScale">Escala da imagem <output id="textureScaleValue">100%</output></label><input id="textureScale" type="range" min="0.25" max="2" step="0.05" value="1"><button class="inherit-btn" type="button" data-inherit-property="textureScale" disabled>Herdando do global</button></div>
             <div class="appearance-field"><label for="textureOffsetX">Posição horizontal <output id="textureOffsetXValue">0%</output></label><input id="textureOffsetX" type="range" min="-0.5" max="0.5" step="0.05" value="0"><button class="inherit-btn" type="button" data-inherit-property="textureOffsetX" disabled>Herdando do global</button></div>
             <div class="appearance-field"><label for="textureOffsetY">Posição vertical <output id="textureOffsetYValue">0%</output></label><input id="textureOffsetY" type="range" min="-0.5" max="0.5" step="0.05" value="0"><button class="inherit-btn" type="button" data-inherit-property="textureOffsetY" disabled>Herdando do global</button></div>
+            <div class="appearance-field"><label for="textureRotation">Rotação <output id="textureRotationValue">0°</output></label><input id="textureRotation" type="range" min="-180" max="180" step="5" value="0"><button class="inherit-btn" type="button" data-inherit-property="textureRotation" disabled>Herdando do global</button></div>
+            <div class="appearance-field"><label for="textureFit">Ajuste da imagem</label><select id="textureFit"><option value="cover">Preencher a face</option><option value="contain">Manter imagem inteira</option></select><button class="inherit-btn" type="button" data-inherit-property="textureFit" disabled>Herdando do global</button></div>
             <button id="centerTexture" class="texture-remove" type="button">Centralizar imagem</button>
           </div>
           <p class="appearance-inheritance-note" id="appearanceInheritanceNote">O tema global é aplicado a todos os modelos. A aparência é apenas visual e não inicia rolagens.</p>
@@ -291,9 +341,9 @@ details[open] .rotate-icon { transform:rotate(180deg); }
         </div>
         <div class="section">
           <div class="section-head"><h3>Configurações avançadas</h3><span class="kicker">Controles</span></div>
-          <div class="toggle-row"><span>Animação de rolagem</span><input class="switch" type="checkbox" id="animationToggle" checked></div>
-          <div class="toggle-row"><span>Efeitos sonoros</span><input class="switch" type="checkbox" id="soundToggle" checked></div>
-          <div class="toggle-row"><span>Mostrar números individuais</span><input class="switch" type="checkbox" id="numbersToggle" checked></div>
+          <div class="toggle-row"><label for="animationToggle">Animação de rolagem</label><input class="switch" type="checkbox" id="animationToggle" checked></div>
+          <div class="toggle-row"><label for="soundToggle">Efeitos sonoros</label><input class="switch" type="checkbox" id="soundToggle" checked></div>
+          <div class="toggle-row"><label for="numbersToggle">Mostrar números individuais</label><input class="switch" type="checkbox" id="numbersToggle" checked></div>
           <div class="settings-grid" style="margin-top:10px">
             <div class="setting"><label for="speedSelect">Velocidade</label><select class="select-input" id="speedSelect"><option value="1.35">Rápida</option><option value="1" selected>Normal</option><option value=".72">Lenta</option></select></div>
             <div class="setting"><label for="volumeRange">Volume <span id="volumeLabel">65%</span></label><input id="volumeRange" type="range" min="0" max="100" value="65" style="width:100%;accent-color:#d1ad70"></div>
@@ -309,106 +359,60 @@ details[open] .rotate-icon { transform:rotate(180deg); }
 <script type="module">
 import {
   createDefaultAppearanceSettings,
+  DICE_FACE_VALUES,
+  getAppearanceImageReferences,
   inheritAppearanceProperty,
   isImageDataUrl,
+  isImageReference,
   loadAppearanceSettings,
+  removeFaceTexture,
   resetAllAppearance,
   resetGlobalAppearance,
   resetIndividualAppearance,
   resolveAppearance,
   saveAppearanceSettings,
+  updateFaceTexture,
   updateAppearance,
   validateImportedImage,
   validateImportedImageDimensions,
 } from './diceAppearance.js'
+import {
+  deleteDiceImage,
+  migrateLegacyAppearanceImages,
+  readDiceImage,
+  storeDiceImage,
+} from './src/appearance/diceImageStore.js'
 import { DiceFormulaError, rollDiceFormula } from './src/core/diceEngine.ts'
+import {
+  DEFAULT_DICE_SETTINGS,
+  loadDiceSettings,
+  saveDiceSettings,
+} from './src/settings/diceSettings.js'
+import {
+  createDicePhysicsSimulation,
+  PHYSICS_PIXELS_PER_UNIT,
+} from './src/physics/dicePhysics.js'
+import {
+  add,
+  cross,
+  DIE_NAMES,
+  DIE_ORDER,
+  dieLabel,
+  dot,
+  GEOMETRIES,
+  mag,
+  mul,
+  norm,
+  SHAPES,
+  sub,
+  TAU,
+} from './src/diceGeometry.js'
 
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
 const canvas = $('diceCanvas');
 const ctx = canvas.getContext('2d');
-const TAU = Math.PI * 2;
-const PHI = (1 + Math.sqrt(5)) / 2;
-const EPS = 1e-5;
-const add = (a,b) => a.map((v,i)=>v+b[i]);
-const sub = (a,b) => a.map((v,i)=>v-b[i]);
-const mul = (a,s) => a.map(v=>v*s);
-const dot = (a,b) => a.reduce((s,v,i)=>s+v*b[i],0);
-const cross = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-const mag = a => Math.hypot(...a);
-const norm = a => mul(a,1/(mag(a)||1));
-
-function icosahedron() {
-  const v=[];
-  for(const a of [-1,1]) for(const b of [-1,1]) v.push([0,a,b*PHI],[a,b*PHI,0],[a*PHI,0,b]);
-  return v;
-}
-function trapezohedron() {
-  const h=.11, c=Math.cos(Math.PI/5), tip=h*(1+c)/(1-c), v=[[0,0,tip],[0,0,-tip]];
-  for(let i=0;i<5;i++){ const a=TAU*i/5,b=a+Math.PI/5; v.push([Math.cos(a),Math.sin(a),h],[Math.cos(b),Math.sin(b),-h]); }
-  return v;
-}
-function chamferedCube() {
-  const v=[];
-  for(const p of [[1,1,.58],[1,.58,1],[.58,1,1]]) for(const x of [-1,1]) for(const y of [-1,1]) for(const z of [-1,1]) v.push([x*p[0],y*p[1],z*p[2]]);
-  return v;
-}
-function supportPlanes(vertices) {
-  const center=vertices.reduce((a,v)=>add(a,v),[0,0,0]).map(x=>x/vertices.length), planes=[],seen=new Set();
-  for(let i=0;i<vertices.length;i++) for(let j=i+1;j<vertices.length;j++) for(let k=j+1;k<vertices.length;k++) {
-    let n=norm(cross(sub(vertices[j],vertices[i]),sub(vertices[k],vertices[i]))); if(mag(n)<EPS) continue;
-    let d=-dot(n,vertices[i]), ds=vertices.map(v=>dot(n,v)+d);
-    if(ds.some(x=>x>EPS)&&ds.some(x=>x<-EPS)) continue;
-    if(dot(n,center)+d>0){n=mul(n,-1);d=-d;}
-    const key=[...n,d].map(x=>Math.round(x*1e4)).join(',');
-    if(!seen.has(key)){seen.add(key);planes.push({n,d});}
-  }
-  return planes;
-}
-function hullFaces(vertices) {
-  const center=vertices.reduce((a,v)=>add(a,v),[0,0,0]).map(v=>v/vertices.length), faces=[], seen=new Set();
-  for(let i=0;i<vertices.length;i++) for(let j=i+1;j<vertices.length;j++) for(let k=j+1;k<vertices.length;k++) {
-    let n=norm(cross(sub(vertices[j],vertices[i]),sub(vertices[k],vertices[i]))); if(mag(n)<EPS) continue;
-    const ds=vertices.map(v=>dot(n,sub(v,vertices[i]))); if(ds.some(x=>x>EPS)&&ds.some(x=>x<-EPS)) continue;
-    const ids=ds.map((x,id)=>Math.abs(x)<EPS?id:-1).filter(x=>x>=0); if(ids.length<3) continue;
-    const key=ids.slice().sort((a,b)=>a-b).join(','); if(seen.has(key)) continue; seen.add(key);
-    const fc=ids.reduce((a,id)=>add(a,vertices[id]),[0,0,0]).map(x=>x/ids.length); if(dot(n,sub(fc,center))<0)n=mul(n,-1);
-    const u=norm(sub(vertices[ids[0]],fc)),v=cross(n,u);
-    ids.sort((a,b)=>{const pa=sub(vertices[a],fc),pb=sub(vertices[b],fc);return Math.atan2(dot(pa,v),dot(pa,u))-Math.atan2(dot(pb,v),dot(pb,u));});
-    faces.push({ids,normal:n,center:fc});
-  }
-  return faces;
-}
-const ICO=icosahedron();
-const SHAPES={
- d4:{name:'D4 · Tetraedro',sides:4,values:[1,2,3,4],vertices:[[1,1,1],[-1,-1,1],[-1,1,-1],[1,-1,-1]]},
- d6:{name:'D6 · Cubo chanfrado',sides:6,values:[1,2,3,4,5,6],vertices:chamferedCube()},
- d8:{name:'D8 · Octaedro',sides:8,values:[1,2,3,4,5,6,7,8],vertices:[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]},
- d10:{name:'D10 · Trapezoedro',sides:10,values:[1,2,3,4,5,6,7,8,9,10],vertices:trapezohedron()},
- d100:{name:'D% · Percentual',sides:10,values:[10,20,30,40,50,60,70,80,90,100],vertices:trapezohedron()},
- d12:{name:'D12 · Dodecaedro',sides:12,values:Array.from({length:12},(_,i)=>i+1),vertices:supportPlanes(ICO).map(p=>mul(p.n,1/(-p.d)))},
- d20:{name:'D20 · Icosaedro',sides:20,values:Array.from({length:20},(_,i)=>i+1),vertices:ICO}
-};
-const FACE_ORDER={
- d4:[1,2,3,4],d6:[1,2,3,4,5,6],d8:[1,2,3,4,5,6,7,8],
- d10:[1,2,3,4,5,6,7,8,9,10],d100:[10,20,30,40,50,60,70,80,90,100],
- d12:[1,2,3,4,5,6,7,8,9,10,11,12],d20:Array.from({length:20},(_,i)=>i+1)
-};
-function geometryFor(key) {
-  const shape=SHAPES[key], scale=1.35/Math.max(...shape.vertices.map(mag)), vertices=shape.vertices.map(v=>mul(v,scale)), faces=hullFaces(vertices);
-  if(key==='d6') {
-    const directions=[{v:[0,0,1],n:1},{v:[0,0,-1],n:6},{v:[1,0,0],n:2},{v:[-1,0,0],n:5},{v:[0,1,0],n:3},{v:[0,-1,0],n:4}];
-    const main=faces.filter(f=>f.ids.length===8);
-    main.forEach(f=>{f.value=directions.slice().sort((a,b)=>dot(f.normal,b.v)-dot(f.normal,a.v))[0].n;});
-  } else {
-    const sorted=faces.slice().sort((a,b)=>a.normal[2]-b.normal[2]||a.normal[1]-b.normal[1]||a.normal[0]-b.normal[0]);
-    sorted.forEach((f,i)=>f.value=FACE_ORDER[key][i]??null);
-  }
-  faces.forEach(f=>{f.u=norm(sub(vertices[f.ids[0]],f.center));f.v=norm(cross(f.u,f.normal));f.radius=f.ids.reduce((s,id)=>s+mag(sub(vertices[id],f.center)),0)/f.ids.length;});
-  return {vertices,faces};
-}
-const GEOMETRIES=Object.fromEntries(Object.keys(SHAPES).map(k=>[k,geometryFor(k)]));
 
 function qAxis(axis,angle){const a=norm(axis),s=Math.sin(angle/2);return [a[0]*s,a[1]*s,a[2]*s,Math.cos(angle/2)];}
 function qMul(a,b){return [a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];}
@@ -416,14 +420,12 @@ function qRotate(q,v){const u=q.slice(0,3),s=q[3];return add(add(mul(u,2*dot(u,v
 function qFromTo(a,b){const x=norm(a),y=norm(b),d=dot(x,y);if(d<-.99999){let ax=cross(x,[1,0,0]);if(mag(ax)<.01)ax=cross(x,[0,1,0]);return qAxis(ax,Math.PI);}const c=cross(x,y),q=[c[0],c[1],c[2],1+d],m=mag(q);return q.map(v=>v/m);}
 function qSlerp(a,b,t){let cos=a.reduce((s,v,i)=>s+v*b[i],0),end=b;if(cos<0){cos=-cos;end=b.map(v=>-v);}if(cos>.9995)return norm(a.map((v,i)=>v+(end[i]-v)*t));const th=Math.acos(Math.min(1,cos)),sn=Math.sin(th);return norm(a.map((v,i)=>v*Math.sin((1-t)*th)/sn+end[i]*Math.sin(t*th)/sn));}
 
-function dieKey(sides){return sides===100?'d100':`d${sides}`;}
-function dieLabel(sides,value){return sides===100&&value===100?'00':String(value);}
 function evaluateFormula(formula) {
  const result=rollDiceFormula(formula,{d100Mode:'percentile'});
  const groups=result.groups.map(group=>group.kind==='constant'
   ?{label:`Modificador ${group.signedValue>=0?'+':''}${group.signedValue}`,sum:group.signedValue,constant:true}
   :{label:group.label,values:group.values,kept:new Set(group.keptIndices),subtotal:group.subtotal,signed:group.signedSubtotal,sign:group.sign,termIndex:group.termIndex});
- return {total:result.total,groups,visual:result.visual};
+ return {formula:result.formula,total:result.total,groups,visual:result.visual};
 }
 
 const materialPalettes={
@@ -438,18 +440,20 @@ let appearanceSettings;
 let appearanceMode='global',appearanceDie='d20',appearanceLoadError=null;
 try{appearanceSettings=loadAppearanceSettings(window.localStorage);}catch(error){appearanceSettings=createDefaultAppearanceSettings();appearanceLoadError=error;console.error('Não foi possível carregar a aparência salva.',error);}
 const textureImages=new Map();
-let glow=38,zoom=1;
-let dice=[],lastRoll=null,isRolling=false,animationFrame=null;
-const DIE_ORDER=['d4','d6','d8','d10','d100','d12','d20'];
-const DIE_NAMES={d4:'D4',d6:'D6',d8:'D8',d10:'D10',d100:'D%',d12:'D12',d20:'D20'};
+const textureObjectUrls=new Map(),textureNames=new Map(),textureLoading=new Set();
+let pendingImageEdit=null,imageImportGeneration=0,appearanceFace=DICE_FACE_VALUES.d20[0];
+let dice=[],lastRoll=null,isRolling=false,animationFrame=null,physicsRoll=null;
 let selectedDieType='d20';
 let dieCounts={d4:0,d6:0,d8:0,d10:0,d100:0,d12:0,d20:1};
 let cameraRotation=qAxis([1,.3,.2],.5),dragState=null;
 let audioContext=null,noiseBuffer=null;
-const settings={animation:true,sound:true,numbers:true,speed:1,volume:.65};
+const settings={...DEFAULT_DICE_SETTINGS};
+let settingsLoadError=null;
+try{Object.assign(settings,loadDiceSettings(window.localStorage));}catch(error){settingsLoadError=error;console.error('Não foi possível carregar as configurações do simulador.',error);}
+let glow=settings.glow,zoom=settings.zoom;
 function resizeCanvas(){const r=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);drawScene();}
 function layoutDice(w,h,count){const out=[];const cols=count<=3?count:count<=8?4:5;const rows=Math.ceil(count/cols);const size=Math.min(h/(rows*2.85),w/(cols*2.85))*zoom;for(let i=0;i<count;i++){const row=Math.floor(i/cols),col=i%cols,rowCount=Math.min(cols,count-row*cols);const cellW=w/rowCount;out.push({x:cellW*(col+.5),y:h*(row+.5)/rows,unit:size});}return out;}
-function project(point,rotation,cx,cy,unit){const p=qRotate(rotation,point),perspective=4.15/(4.15-p[2]);return{x:cx+p[0]*unit*perspective,y:cy-p[1]*unit*perspective,z:p[2]};}
+function project(point,rotation,cx,cy,unit,depthOffset=0){const p=qRotate(rotation,point),depth=Math.max(-.4,Math.min(.55,depthOffset)),perspective=4.15/Math.max(1.5,4.15-p[2]-depth);return{x:cx+p[0]*unit*perspective,y:cy-p[1]*unit*perspective,z:p[2]};}
 function mixColor(a,b,t){return a.map((v,i)=>Math.round(v+(b[i]-v)*t));}
 function hexToRgb(hex){return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));}
 function rgbToHex(rgb){return `#${rgb.map(v=>Math.max(0,Math.min(255,v)).toString(16).padStart(2,'0')).join('')}`;}
@@ -463,21 +467,56 @@ function appearanceBodyPalette(appearance){
 }
 function paletteBodyHex(material){return rgbToHex((materialPalettes[material]||materialPalettes.pearl).base);}
 function pruneAppearanceTextures(){
- const active=new Set([appearanceSettings.global.texture,...Object.values(appearanceSettings.individual).map(appearance=>appearance.texture)].filter(Boolean));
- for(const source of textureImages.keys())if(!active.has(source))textureImages.delete(source);
+ const active=getAppearanceImageReferences(appearanceSettings);
+ for(const appearance of [appearanceSettings.global,...Object.values(appearanceSettings.individual)]){
+  if(typeof appearance.texture==='string')active.add(appearance.texture);
+ }
+ if(pendingImageEdit)active.add(pendingImageEdit.previewReference);
+ for(const source of textureImages.keys())if(!active.has(source))releaseTexture(source);
 }
 function saveAppearance(){
- try{saveAppearanceSettings(window.localStorage,appearanceSettings);$('appearanceStatus').textContent='Aparência salva neste navegador.';$('appearanceStatus').classList.remove('error');}
- catch(error){console.error('Não foi possível salvar a aparência.',error);$('appearanceStatus').textContent='Não foi possível salvar a aparência neste navegador.';$('appearanceStatus').classList.add('error');}
+ try{saveAppearanceSettings(window.localStorage,appearanceSettings);$('appearanceStatus').textContent='Aparência salva neste navegador.';$('appearanceStatus').classList.remove('error');return true;}
+ catch(error){console.error('Não foi possível salvar a aparência.',error);showAppearanceError('A aparência foi aplicada nesta sessão, mas não pôde ser salva neste navegador.');return false;}
+}
+function replaceAppearanceSettings(next){
+ const previous=appearanceSettings;
+ appearanceSettings=next;
+ pruneAppearanceTextures();
+ const saved=saveAppearance();
+ renderAppearanceControls();
+ drawScene();
+ if(saved)cleanupRemovedImageReferences(previous,next);
+ return saved;
+}
+function cleanupRemovedImageReferences(previous,next){
+ const nextReferences=getAppearanceImageReferences(next);
+ for(const reference of getAppearanceImageReferences(previous)){
+  if(nextReferences.has(reference))continue;
+  deleteDiceImage(reference).then(()=>releaseTexture(reference)).catch(error=>{
+   console.error('Não foi possível remover uma imagem sem uso.',error);
+   showAppearanceError('A personalização foi atualizada, mas uma imagem antiga não pôde ser removida do armazenamento.');
+  });
+ }
+}
+function releaseTexture(source){
+ textureImages.delete(source);
+ textureNames.delete(source);
+ const objectUrl=textureObjectUrls.get(source);
+ if(objectUrl)URL.revokeObjectURL(objectUrl);
+ textureObjectUrls.delete(source);
+ textureLoading.delete(source);
 }
 function updateAppearanceValue(property,value){
- appearanceSettings=updateAppearance(appearanceSettings,appearanceMode,appearanceDie,property,value);
- pruneAppearanceTextures();saveAppearance();renderAppearanceControls();drawScene();
+ replaceAppearanceSettings(updateAppearance(appearanceSettings,appearanceMode,appearanceDie,property,value));
 }
 function renderAppearanceControls(){
  const appearance=appearanceForEditor(),isIndividual=appearanceMode==='individual';
- document.querySelectorAll('[data-appearance-mode]').forEach(button=>{const active=button.dataset.appearanceMode===appearanceMode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
+ const imageSaving=Boolean(pendingImageEdit?.saving);
+ document.querySelectorAll('[data-appearance-mode]').forEach(button=>{const active=button.dataset.appearanceMode===appearanceMode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));button.disabled=imageSaving;});
  $('appearanceDieField').hidden=!isIndividual;$('appearanceDie').value=appearanceDie;
+ $('appearanceDie').disabled=imageSaving;$('appearanceFace').disabled=imageSaving;$('resetAppearance').disabled=imageSaving;$('resetBtn').disabled=imageSaving;
+ $('appearanceFaceEditor').hidden=!isIndividual;
+ populateFaceOptions();
  $('appearanceNumberColor').value=appearance.numberColor;
  $('appearanceBorderColor').value=appearance.borderColor;
  $('appearanceBodyColor').value=appearance.bodyColor||paletteBodyHex(appearance.palette);
@@ -491,7 +530,11 @@ function renderAppearanceControls(){
  $('textureOffsetXValue').textContent=`${Math.round(appearance.textureOffsetX*100)}%`;
  $('textureOffsetY').value=String(appearance.textureOffsetY);
  $('textureOffsetYValue').textContent=`${Math.round(appearance.textureOffsetY*100)}%`;
+ $('textureRotation').value=String(appearance.textureRotation);
+ $('textureRotationValue').textContent=`${appearance.textureRotation}°`;
+ $('textureFit').value=appearance.textureFit;
  $('textureFramingControls').hidden=!appearance.texture;
+ $('appearanceTexture').disabled=Boolean(pendingImageEdit);
  document.querySelectorAll('[data-palette]').forEach(button=>button.classList.toggle('active',button.dataset.palette===appearance.palette));
  document.querySelectorAll('[data-inherit-property]').forEach(button=>{
   const customized=isIndividual&&Object.prototype.hasOwnProperty.call(appearanceSettings.individual[appearanceDie]||{},button.dataset.inheritProperty);
@@ -499,29 +542,94 @@ function renderAppearanceControls(){
   button.disabled=!customized;
   button.textContent=customized?'Herdar do global':'Herdando do global';
  });
- $('appearanceTexturePreview').hidden=!appearance.texture;
- if(appearance.texture)$('appearanceTexturePreview').src=appearance.texture;
- $('removeAppearanceTexture').disabled=!appearance.texture;
+ const allFacesImage=pendingImageEdit?.target==='all'&&pendingImageEdit.scope===appearanceMode&&pendingImageEdit.die===appearanceDie
+  ?pendingImageEdit.previewReference:appearance.texture;
+ renderImagePreview(allFacesImage,$('appearanceTexturePreview'),$('appearanceTextureName'),'Nenhuma imagem selecionada');
+ $('removeAppearanceTexture').disabled=!appearance.texture||Boolean(pendingImageEdit);
+ $('applyAppearanceTexture').hidden=!pendingImageEdit||pendingImageEdit.target!=='all'||pendingImageEdit.scope!==appearanceMode||pendingImageEdit.die!==appearanceDie;
+ $('cancelAppearanceTexture').hidden=$('applyAppearanceTexture').hidden;
+ $('cancelAppearanceTexture').disabled=imageSaving;
+ $('removeAppearanceTexture').hidden=Boolean(pendingImageEdit);
+ const faceTexture=appearance.faceTextures?.[appearanceFace];
+ const pendingFaceImage=pendingImageEdit?.target==='face'&&pendingImageEdit.scope===appearanceMode&&pendingImageEdit.die===appearanceDie&&pendingImageEdit.face===Number(appearanceFace)
+  ?pendingImageEdit.previewReference:null;
+ renderImagePreview(pendingFaceImage||faceTexture?.imageId||appearance.texture,$('appearanceFaceTexturePreview'),$('appearanceFaceTextureName'),faceTexture?'Imagem desta face':'Herdando a imagem de todas as faces');
+ $('appearanceFaceTexture').disabled=Boolean(pendingImageEdit);
+ $('applyFaceTexture').hidden=!pendingFaceImage;
+ $('cancelFaceTexture').hidden=!pendingFaceImage;
+ $('cancelFaceTexture').disabled=imageSaving;
+ $('removeFaceTexture').hidden=Boolean(pendingFaceImage);
+ $('removeFaceTexture').disabled=!faceTexture||Boolean(pendingImageEdit);
+ $('faceTextureFramingControls').hidden=!faceTexture;
+ $('faceTextureScale').value=String(faceTexture?.scale??1);
+ $('faceTextureScaleValue').textContent=`${Math.round((faceTexture?.scale??1)*100)}%`;
+ $('faceTextureOffsetX').value=String(faceTexture?.offsetX??0);
+ $('faceTextureOffsetXValue').textContent=`${Math.round((faceTexture?.offsetX??0)*100)}%`;
+ $('faceTextureOffsetY').value=String(faceTexture?.offsetY??0);
+ $('faceTextureOffsetYValue').textContent=`${Math.round((faceTexture?.offsetY??0)*100)}%`;
+ $('faceTextureRotation').value=String(faceTexture?.rotation??0);
+ $('faceTextureRotationValue').textContent=`${faceTexture?.rotation??0}°`;
+ $('faceTextureFit').value=faceTexture?.fit??'cover';
  $('appearanceInheritanceNote').textContent=isIndividual
-  ?'Propriedades sem substituição individual herdam o tema global. Remova a personalização de uma propriedade para restaurar a herança.'
+  ?'A aparência escolhida é exclusiva deste modelo. Imagens específicas de uma face substituem a imagem geral somente nela.'
   :'O tema global é aplicado a todos os modelos. A aparência é apenas visual e não inicia rolagens.';
  $('resetAppearance').textContent=isIndividual?'Restaurar este dado ao tema global':'Restaurar tema global padrão';
  renderAppearancePreview();
+}
+function populateFaceOptions(){
+ const select=$('appearanceFace'),values=DICE_FACE_VALUES[appearanceDie];
+ if(select.options.length===values.length&&[...select.options].every((option,index)=>Number(option.value)===values[index]))return;
+ select.replaceChildren(...values.map(value=>{
+  const option=document.createElement('option');
+  option.value=String(value);
+  option.textContent=appearanceDie==='d100'&&value===100?'00 · 100':String(value);
+  return option;
+ }));
+ if(!values.includes(Number(appearanceFace)))appearanceFace=values[0];
+ select.value=String(appearanceFace);
+}
+function renderImagePreview(source,imageElement,nameElement,emptyMessage){
+ const activeReference=pendingImageEdit?.previewReference;
+ const pendingName=source===activeReference?pendingImageEdit.file.name:null;
+ const image=loadTextureImage(source);
+ imageElement.hidden=!image;
+ if(image)imageElement.src=image.src;
+ nameElement.textContent=source?textureNames.get(source)||(pendingImageEdit&&source===pendingImageEdit.previewReference?pendingName:null)||'Carregando imagem…':emptyMessage;
 }
 function loadTextureImage(source){
  if(!source)return null;
  const existing=textureImages.get(source);
  if(existing)return existing.complete&&existing.naturalWidth?existing:null;
+ if(textureLoading.has(source))return null;
+ textureLoading.add(source);
+ if(isImageReference(source)){
+  readDiceImage(source).then(record=>{
+   if(!textureImages.has(source)){
+    const objectUrl=URL.createObjectURL(record.blob),image=new Image();
+    textureObjectUrls.set(source,objectUrl);textureNames.set(source,record.name);textureImages.set(source,image);
+    textureLoading.delete(source);
+    image.onload=()=>{drawScene();renderAppearanceControls();};
+    image.onerror=()=>{releaseTexture(source);showAppearanceError('A imagem salva não pôde ser aberta.');};
+    image.src=objectUrl;
+   }
+  }).catch(error=>{
+   textureLoading.delete(source);
+   console.error('Não foi possível recuperar uma imagem personalizada.',error);
+   showAppearanceError('Uma imagem personalizada não pôde ser recuperada do armazenamento local.');
+  });
+  return null;
+ }
+ if(!isImageDataUrl(source)){textureLoading.delete(source);showAppearanceError('A referência da imagem não é válida.');return null;}
  const image=new Image();
  textureImages.set(source,image);
- image.onload=()=>{drawScene();renderAppearancePreview();};
- image.onerror=()=>{textureImages.delete(source);$('appearanceStatus').textContent='Não foi possível carregar a imagem salva.';$('appearanceStatus').classList.add('error');};
+ image.onload=()=>{textureLoading.delete(source);textureNames.set(source,'Imagem personalizada');drawScene();renderAppearanceControls();};
+ image.onerror=()=>{releaseTexture(source);showAppearanceError('Não foi possível carregar a imagem salva.');};
  image.src=source;
  return null;
 }
-function drawOneDie(die,layout,targetContext=ctx,showNumbers=settings.numbers){
- const geom=GEOMETRIES[die.key],appearance=currentAppearance(die.key),pal=appearanceBodyPalette(appearance),{x:cx,y:baseY,unit}=layout,cy=baseY-(die.bounce||0),proj=v=>project(v,die.rotation,cx,cy,unit),context=targetContext;
- const shadow=context.createRadialGradient(cx,cy+unit*.74,1,cx,cy+unit*.74,unit*.8);shadow.addColorStop(0,'#08060baa');shadow.addColorStop(1,'#08060b00');context.fillStyle=shadow;context.beginPath();context.ellipse(cx,cy+unit*.73,unit*.76,unit*.2,0,0,TAU);context.fill();
+function drawOneDie(die,layout,targetContext=ctx,showNumbers=settings.numbers,appearanceOverride=null){
+ const geom=GEOMETRIES[die.key],appearance=appearanceOverride??currentAppearance(die.key),pal=appearanceBodyPalette(appearance),{x:cx,y:baseY,unit}=layout,cy=baseY-(die.bounce||0),proj=v=>project(v,die.rotation,cx,cy,unit,die.physicsDepth),context=targetContext;
+ const shadow=context.createRadialGradient(cx,baseY+unit*.74,1,cx,baseY+unit*.74,unit*.8);shadow.addColorStop(0,'#08060baa');shadow.addColorStop(1,'#08060b00');context.fillStyle=shadow;context.beginPath();context.ellipse(cx,baseY+unit*.73,unit*.76,unit*.2,0,0,TAU);context.fill();
  const projected=geom.vertices.map(proj),visible=geom.faces.map(f=>({...f,normal:qRotate(die.rotation,f.normal),z:qRotate(die.rotation,f.center)[2]})).filter(f=>f.normal[2]>.008).sort((a,b)=>a.z-b.z);
  visible.forEach(face=>{
   const pts=face.ids.map(id=>projected[id]);if(pts.length<3)return;
@@ -537,9 +645,18 @@ function drawOneDie(die,layout,targetContext=ctx,showNumbers=settings.numbers){
   if(glow>0){context.save();context.globalAlpha=glow/400;context.shadowColor=pal.light.join(',');context.shadowBlur=glow*.22;context.strokeStyle=pal.light.length?`rgb(${pal.light.join(',')})`:'#fff';context.stroke();context.restore();}
   const delta=.075,pc=proj(face.center),pu=proj(add(face.center,mul(face.u,delta))),pv=proj(add(face.center,mul(face.v,delta)));
   const ux=(pu.x-pc.x)/delta,uy=(pu.y-pc.y)/delta,vx=(pv.x-pc.x)/delta,vy=(pv.y-pc.y)/delta;
-  const texture=loadTextureImage(appearance.texture);
+  const faceTexture=appearance.faceTextures?.[face.value];
+  const textureSource=faceTexture?.imageId??appearance.texture;
+  const texture=loadTextureImage(textureSource);
   if(texture){
-   context.save();context.beginPath();pts.forEach((p,i)=>i?context.lineTo(p.x,p.y):context.moveTo(p.x,p.y));context.closePath();context.clip();context.translate(pc.x,pc.y);context.transform(ux,uy,vx,vy,0,0);context.globalAlpha=bodyOpacity*.6;const radius=face.radius*.9,scale=appearance.textureScale,width=radius*2*scale;context.drawImage(texture,-radius*scale+appearance.textureOffsetX*radius*2,-radius*scale+appearance.textureOffsetY*radius*2,width,width);context.restore();
+   context.save();context.beginPath();pts.forEach((p,i)=>i?context.lineTo(p.x,p.y):context.moveTo(p.x,p.y));context.closePath();context.clip();context.translate(pc.x,pc.y);context.transform(ux,uy,vx,vy,0,0);
+   const framing=faceTexture??appearance,radius=face.radius*.9,scale=faceTexture?.scale??appearance.textureScale;
+   const fit=faceTexture?.fit??appearance.textureFit,ratio=texture.naturalWidth/texture.naturalHeight,size=radius*2*scale;
+   const width=size*(fit==='cover'?Math.max(1,ratio):Math.min(1,ratio));
+   const height=size*(fit==='cover'?Math.max(1,1/ratio):Math.min(1,1/ratio));
+   const offsetX=faceTexture?.offsetX??appearance.textureOffsetX,offsetY=faceTexture?.offsetY??appearance.textureOffsetY;
+   context.rotate((faceTexture?.rotation??appearance.textureRotation)*Math.PI/180);context.globalAlpha=bodyOpacity*.82;
+   context.drawImage(texture,-width/2+offsetX*radius*2,-height/2+offsetY*radius*2,width,height);context.restore();
   }
   if(showNumbers&&face.value!==null&&face.value!==undefined){
    const size=Math.min(.39,Math.max(.19,face.radius*.68));context.save();context.globalAlpha=Math.max(.7,appearance.opacity);context.translate(pc.x,pc.y);context.transform(ux,uy,vx,vy,0,0);context.font=`900 ${size}px Georgia,serif`;context.textAlign='center';context.textBaseline='middle';context.lineJoin='round';context.lineWidth=.025;context.strokeStyle='#fff8e8';context.strokeText(dieLabel(die.key,face.value),0,0);context.fillStyle=appearance.numberColor;context.fillText(dieLabel(die.key,face.value),0,0);context.restore();
@@ -547,15 +664,25 @@ function drawOneDie(die,layout,targetContext=ctx,showNumbers=settings.numbers){
   context.restore();
  });
 }
-function drawScene(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;ctx.clearRect(0,0,w,h);if(!dice.length){ctx.fillStyle='#c7b9d0';ctx.font='14px system-ui';ctx.textAlign='center';ctx.fillText('Escolha a quantidade de dados abaixo',w/2,h/2);return;}const layouts=layoutDice(w,h,dice.length);dice.forEach((d,i)=>drawOneDie(d,layouts[i]));const selected=selectedDiceTotal();$('diceCountBadge').textContent=String(selected||DIE_ORDER.length);$('diceCountLabel').textContent=selected?'dados selecionados':'modelos no mostruário';}
+function drawScene(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;ctx.clearRect(0,0,w,h);if(!dice.length){ctx.fillStyle='#c7b9d0';ctx.font='14px system-ui';ctx.textAlign='center';ctx.fillText('Escolha a quantidade de dados abaixo',w/2,h/2);return;}const layouts=layoutDice(w,h,dice.length);dice.forEach((d,i)=>{const layout=d.physicsPosition?{x:w/2+d.physicsPosition[0]*PHYSICS_PIXELS_PER_UNIT,y:h/2-d.physicsPosition[1]*PHYSICS_PIXELS_PER_UNIT,unit:d.renderUnit}:layouts[i];drawOneDie(d,layout);});const selected=selectedDiceTotal();$('diceCountBadge').textContent=String(selected||DIE_ORDER.length);$('diceCountLabel').textContent=selected?'dados selecionados':'modelos no mostruário';}
 function renderAppearancePreview(){
  const preview=$('appearancePreviewCanvas'),rect=preview.getBoundingClientRect(),width=rect.width,height=rect.height;
  if(!width||!height)return;
  const previewContext=preview.getContext('2d');if(!previewContext)return;
  const ratio=Math.min(window.devicePixelRatio||1,2);preview.width=Math.round(width*ratio);preview.height=Math.round(height*ratio);previewContext.setTransform(ratio,0,0,ratio,0,0);previewContext.clearRect(0,0,width,height);
- const key=appearanceMode==='individual'?appearanceDie:selectedDieType,value=SHAPES[key].values[0],die=makeDie({key,value,kept:true},0);
+ const key=appearanceMode==='individual'?appearanceDie:selectedDieType;
+ const value=appearanceMode==='individual'?Number(appearanceFace):SHAPES[key].values[0];
+ const appearance={...currentAppearance(key),faceTextures:{...currentAppearance(key).faceTextures}};
+ if(pendingImageEdit&&pendingImageEdit.scope===appearanceMode&&pendingImageEdit.die===key){
+  if(pendingImageEdit.target==='all')appearance.texture=pendingImageEdit.previewReference;
+  else if(pendingImageEdit.face===value){
+   const previous=appearance.faceTextures[value]??{scale:1,offsetX:0,offsetY:0,rotation:0,fit:'cover'};
+   appearance.faceTextures[value]={...previous,imageId:pendingImageEdit.previewReference};
+  }
+ }
+ const die=makeDie({key,value,kept:true},0);
  die.rotation=die.end;die.bounce=0;
- drawOneDie(die,{x:width/2,y:height*.56,unit:Math.min(width,height)*.43},previewContext,true);
+ drawOneDie(die,{x:width/2,y:height*.5,unit:Math.min(width,height)*.2},previewContext,true,appearance);
  const scopeLabel=appearanceMode==='global'?'global':'individual';
  $('appearancePreviewLabel').textContent=`Prévia ${scopeLabel} · ${DIE_NAMES[key]}`;
 }
@@ -578,29 +705,45 @@ function changeDieCount(key,delta){
  dieCounts[key]=next;
  refreshDiceBuilder();
 }
+const MAX_ROLL_MODIFIER=999;
+function formatFormulaForDisplay(formula){
+ return formula
+  .replace(/(\d+d20)kh1/g,'$1 (vantagem: mantém o maior)')
+  .replace(/(\d+d20)kl1/g,'$1 (desvantagem: mantém o menor)')
+  .replace(/\+/g,' + ')
+  .replace(/-(?=\d)/g,' − ');
+}
 function buildFormulaFromControls(){
  const mode=$('poolModifier').value;
- const keepCount=Math.max(1,Math.min(19,Number($('modifierCount').value)||1));
- $('modifierCount').value=keepCount;
  const parts=[];
  DIE_ORDER.forEach(key=>{
   const count=dieCounts[key];if(!count)return;
   let suffix='';
+  const rollCount=key==='d20'&&(mode==='adv'||mode==='dis')?Math.max(2,count):count;
   if(key==='d20'&&mode==='adv')suffix='kh1';
   else if(key==='d20'&&mode==='dis')suffix='kl1';
-  else if(['kh','kl','dh','dl'].includes(mode)&&count>keepCount)suffix=mode+keepCount;
-  parts.push(`${count}${key}${suffix}`);
+  parts.push(`${rollCount}${key}${suffix}`);
  });
  const bonus=Number($('rollBonus').value)||0;
  let formula=parts.join('+');
  if(bonus>0)formula+=(formula?'+':'')+bonus;
  if(bonus<0)formula+=String(bonus);
- $('formulaInput').value=formula;
- let note='A fórmula acompanha as quantidades selecionadas.';
- if(mode==='adv'||mode==='dis')note='Vantagem/desvantagem aplica-se aos D20. O sistema mantém o maior ou o menor entre eles.';
- else if(['kh','kl','dh','dl'].includes(mode))note='A regra é aplicada separadamente a cada tipo de dado que tenha quantidade suficiente.';
+ $('formulaInput').value=formatFormulaForDisplay(formula);
+ let note='Fórmula montada automaticamente a partir das quantidades e do modificador.';
+ if(mode==='adv'||mode==='dis')note=`Vantagem/desvantagem mantém o ${mode==='adv'?'maior':'menor'} entre os D20 rolados. O modificador numérico é aplicado separadamente.`;
  $('modifierNote').textContent=note;
  return formula;
+}
+function updateRollModifierStepper(disabled=isRolling){
+ const modifier=Number($('rollBonus').value)||0;
+ $('decreaseRollBonus').disabled=disabled||modifier<=-MAX_ROLL_MODIFIER;
+ $('increaseRollBonus').disabled=disabled||modifier>=MAX_ROLL_MODIFIER;
+}
+function changeRollModifier(delta){
+ if(isRolling)return;
+ const modifier=Number($('rollBonus').value)||0;
+ $('rollBonus').value=String(Math.max(-MAX_ROLL_MODIFIER,Math.min(MAX_ROLL_MODIFIER,modifier+delta)));
+ refreshDiceBuilder({updatePreview:false});
 }
 function updateDicePreview(){
  if(isRolling)return;
@@ -619,16 +762,17 @@ function updateDicePreview(){
 function refreshDiceBuilder({updatePreview=true,preserveRoll=false}={}){
  const mode=$('poolModifier').value;
  let modifierError='';
- if((mode==='adv'||mode==='dis')&&dieCounts.d20<2){
- modifierError='Vantagem e desvantagem precisam de pelo menos 2 D20. Adicione os dados manualmente.';
+ if((mode==='adv'||mode==='dis')&&dieCounts.d20===0){
+ modifierError='Adicione ao menos um D20 para usar vantagem ou desvantagem.';
  }
  renderDieQuantityControls();
  const formula=buildFormulaFromControls();
  $('formulaError').textContent=modifierError||(selectedDiceTotal()>24?'Selecione no máximo 24 dados.':'');
- $('rollBtn').disabled=selectedDiceTotal()===0||selectedDiceTotal()>24||Boolean(modifierError);
+ $('rollBtn').disabled=(selectedDiceTotal()===0&&!formula)||selectedDiceTotal()>24||Boolean(modifierError);
+ updateRollModifierStepper();
  if(!preserveRoll||!lastRoll){
   $('resultTotal').textContent='—';
-  $('resultSub').textContent=formula?`${formula} · prévia dos dados, ainda sem rolagem`:'Escolha pelo menos um dado para começar.';
+  $('resultSub').textContent=formula?`${formatFormulaForDisplay(formula)} · prévia dos dados, ainda sem rolagem`:'Escolha pelo menos um dado para começar.';
   $('breakdownList').innerHTML='<div class="empty">O detalhamento aparecerá depois da rolagem.</div>';
   $('repeatResult').disabled=true;lastRoll=null;
  }
@@ -636,6 +780,7 @@ function refreshDiceBuilder({updatePreview=true,preserveRoll=false}={}){
 }
 function applyPreset(mode){
  $('poolModifier').value=mode;
+ if((mode==='adv'||mode==='dis')&&dieCounts.d20===0)dieCounts.d20=1;
  renderDieQuantityControls();refreshDiceBuilder();
 }
 
@@ -643,51 +788,192 @@ function prepareAudio(){const AC=window.AudioContext||window.webkitAudioContext;
 function soundImpact(ac,when,volume,frequency,pan){const source=ac.createBufferSource();source.buffer=noiseBuffer;const filter=ac.createBiquadFilter();filter.type='bandpass';filter.frequency.setValueAtTime(frequency,when);filter.Q.value=1.2;const gain=ac.createGain();gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(Math.max(.001,volume),when+.004);gain.gain.exponentialRampToValueAtTime(.0001,when+.085);source.connect(filter);filter.connect(gain);if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.setValueAtTime(pan,when);gain.connect(p);p.connect(ac.destination);}else gain.connect(ac.destination);source.start(when);source.stop(when+.09);}
 function playRollSound(count){if(!settings.sound||settings.volume<=0)return;const ac=prepareAudio();if(!ac||!noiseBuffer)return;const start=ac.currentTime+.02,vol=settings.volume;const rumble=ac.createBufferSource();rumble.buffer=noiseBuffer;rumble.loop=true;const filter=ac.createBiquadFilter();filter.type='lowpass';filter.frequency.value=300;const gain=ac.createGain();gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.03*vol,start+.12);gain.gain.exponentialRampToValueAtTime(.0001,start+1.82);rumble.connect(filter);filter.connect(gain);gain.connect(ac.destination);rumble.start(start);rumble.stop(start+1.9);for(let i=0;i<Math.min(85,12+count*8);i++){soundImpact(ac,start+.04+Math.random()*1.68,(.016+Math.random()*.025)*vol*(1+count*.035),650+Math.random()*3000,Math.random()*1.7-.85);}const osc=ac.createOscillator(),og=ac.createGain();osc.type='sine';osc.frequency.setValueAtTime(112,start+1.75);osc.frequency.exponentialRampToValueAtTime(48,start+1.98);og.gain.setValueAtTime(.0001,start+1.75);og.gain.exponentialRampToValueAtTime(.13*vol,start+1.78);og.gain.exponentialRampToValueAtTime(.0001,start+2.08);osc.connect(og);og.connect(ac.destination);osc.start(start+1.75);osc.stop(start+2.1);soundImpact(ac,start+1.8,.055*vol,440,-.1);}
 
+function syncPhysicalDice(simulation){
+ simulation.states.forEach(({body,die,restHeight,scale,renderUnit})=>{
+  die.rotation=body.quaternion.toArray();
+  die.physicsPosition=[body.position.x,body.position.y,body.position.z];
+  die.renderUnit=renderUnit;
+  die.physicsDepth=(body.position.z-restHeight)/scale;
+  die.bounce=Math.max(0,die.physicsDepth)*renderUnit*.3;
+ });
+}
+function failPhysicsRoll(error){
+ console.error('A simulação física dos dados falhou.',error);
+ physicsRoll=null;isRolling=false;dice=[];setControlsDisabled(false);
+ $('resultTotal').textContent='—';$('resultSub').textContent='A rolagem física não foi concluída.';
+ $('formulaError').textContent=`Não foi possível concluir a rolagem física: ${error.message}`;
+ drawScene();
+}
+function animatePhysicsRoll(evaluation,meta){
+ const width=canvas.clientWidth,height=canvas.clientHeight;
+ const layouts=layoutDice(width,height,evaluation.visual.length);
+ dice=buildVisualDice(evaluation);
+ dice.forEach((die,index)=>{die.unit=layouts[index].unit;});
+ try{
+  physicsRoll=createDicePhysicsSimulation(dice,layouts,{width,height});
+ }catch(error){failPhysicsRoll(error);return;}
+ isRolling=true;setControlsDisabled(true);playRollSound(dice.length);
+ $('resultTotal').textContent='✧';$('resultSub').textContent='Os dados estão rolando e colidindo com a mesa...';
+ let phase='physics',lastFrame=performance.now(),rollStarted=lastFrame,alignmentStarted=0,alignmentStates=[];
+ const animate=now=>{
+  const deltaSeconds=Math.max(0,(now-lastFrame)/1000);lastFrame=now;
+  try{
+   if(phase==='physics'){
+    const status=physicsRoll.step(deltaSeconds*settings.speed);
+    syncPhysicalDice(physicsRoll);drawScene();
+    const elapsed=now-rollStarted;
+    if((status.settled&&elapsed>=850/settings.speed)||elapsed>=3200/settings.speed){
+     physicsRoll.freeze();
+     alignmentStates=physicsRoll.states.map(({body})=>({
+      rotation:body.quaternion.toArray(),
+      position:[body.position.x,body.position.y,body.position.z],
+     }));
+     phase='align';alignmentStarted=now;
+    }
+   }else{
+    const progress=Math.min(1,(now-alignmentStarted)/(360/settings.speed));
+    const ease=1-Math.pow(1-progress,3);
+    physicsRoll.states.forEach((state,index)=>{
+     const start=alignmentStates[index],die=state.die;
+     die.rotation=qSlerp(start.rotation,die.end,ease);
+     const height=start.position[2]+(state.restHeight-start.position[2])*ease;
+     die.physicsPosition=[start.position[0],start.position[1],height];
+     die.physicsDepth=(height-state.restHeight)/state.scale;
+     die.bounce=Math.max(0,die.physicsDepth)*state.renderUnit*.3;
+    });
+    drawScene();
+    if(progress<1){animationFrame=requestAnimationFrame(animate);return;}
+    dice.forEach((die,index)=>{
+     const state=physicsRoll.states[index];
+     die.rotation=die.end;die.physicsPosition=[alignmentStates[index].position[0],alignmentStates[index].position[1],state.restHeight];
+     die.physicsDepth=0;die.bounce=0;
+    });
+    physicsRoll=null;drawScene();finishRoll(evaluation,meta);return;
+   }
+  }catch(error){failPhysicsRoll(error);return;}
+  animationFrame=requestAnimationFrame(animate);
+ };
+ animationFrame=requestAnimationFrame(animate);
+}
+
 function runFormula(formula,meta={}){
   if(isRolling)return;let evaluation;
   try{evaluation=evaluateFormula(formula);}catch(error){if(!(error instanceof DiceFormulaError))throw error;$('formulaError').textContent=error.message;return;}
   $('formulaError').textContent='';
-  const duration=settings.animation?2100/settings.speed:0;
-  if(settings.animation){dice=buildVisualDice(evaluation);dice.forEach(d=>d.start=d.rotation.slice());isRolling=true;setControlsDisabled(true);playRollSound(dice.length);$('resultTotal').textContent='✧';$('resultSub').textContent='Os dados estão rolando...';const start=performance.now();const animate=now=>{const t=Math.min(1,(now-start)/duration),ease=1-Math.pow(1-t,3);dice.forEach((d,i)=>{const base=qSlerp(d.start,d.end,ease);d.rotation=qMul(base,qAxis(d.spin,(1-ease)*TAU*4));d.bounce=t<1?Math.abs(Math.sin(t*Math.PI*7+i*.73))*(1-t)*18:0;d.offset.x*=.992;d.offset.y*=.992;});drawScene();if(t<1)animationFrame=requestAnimationFrame(animate);else{dice.forEach(d=>{d.rotation=d.end;d.bounce=0;});drawScene();finishRoll(evaluation,formula,meta);}};animationFrame=requestAnimationFrame(animate);
-  } else {dice=buildVisualDice(evaluation);dice.forEach(d=>d.rotation=d.end);drawScene();finishRoll(evaluation,formula,meta);}
+  const shouldAnimate=settings.animation&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(shouldAnimate){animatePhysicsRoll(evaluation,meta);}
+  else{dice=buildVisualDice(evaluation);dice.forEach(d=>d.rotation=d.end);drawScene();finishRoll(evaluation,meta);}
 }
-function setControlsDisabled(disabled){$('rollBtn').disabled=disabled;document.querySelectorAll('.quantity-change,#poolModifier,#modifierCount,#rollBonus,#presetAdvantage,#presetDisadvantage,#resetModifiers').forEach(el=>el.disabled=disabled);}
-function finishRoll(evaluation,formula,meta){isRolling=false;setControlsDisabled(false);$('resultTotal').textContent=String(evaluation.total);$('resultSub').textContent=`${formula} · ${evaluation.visual.length} dado(s) · ${meta.label||'Rolagem personalizada'}`;renderBreakdown(evaluation);$('repeatResult').disabled=false;lastRoll={formula,meta:{...meta},evaluation};}
-function renderBreakdown(evaluation){const box=$('breakdownList');box.innerHTML='';evaluation.groups.forEach(group=>{const row=document.createElement('div');row.className='break-row';const top=document.createElement('div');top.className='break-top';const formula=document.createElement('span');formula.className='break-formula';formula.textContent=group.label;const subtotal=document.createElement('span');subtotal.className='break-total';const signed=group.constant?group.sum:group.signed;subtotal.textContent=`${signed>=0?'+':''}${signed}`;top.append(formula,subtotal);row.append(top);if(!group.constant){const vals=document.createElement('div');vals.className='die-values';group.values.forEach((v,i)=>{const token=document.createElement('span');token.className='value-token '+(group.kept.has(i)?'kept':'dropped');token.textContent=String(v);token.title=group.kept.has(i)?'Mantido':'Descartado';vals.append(token);});row.append(vals);}box.append(row);});}
-function copyResult(){if(!lastRoll)return;const e=lastRoll.evaluation;const text=`${lastRoll.formula} = ${e.total}\n${e.groups.map(g=>`${g.label}: ${g.constant?g.signed:g.values.map((v,i)=>g.kept.has(i)?`[${v}]`:v).join(', ')} => ${g.signed}`).join('\n')}`;if(navigator.clipboard?.writeText){navigator.clipboard.writeText(text).then(()=>{$('copyResult').textContent='Copiado!';setTimeout(()=>$('copyResult').textContent='Copiar resultado',1300);}).catch(()=>window.prompt('Copie o resultado:',text));}else window.prompt('Copie o resultado:',text);}
+function setControlsDisabled(disabled){$('rollBtn').disabled=disabled;document.querySelectorAll('.quantity-change,#poolModifier,#rollBonus,#formulaInput,.modifier-change,#presetAdvantage,#presetDisadvantage,#resetModifiers').forEach(el=>el.disabled=disabled);updateRollModifierStepper(disabled);}
+function finishRoll(evaluation,meta){isRolling=false;physicsRoll=null;setControlsDisabled(false);$('resultTotal').textContent=String(evaluation.total);$('resultSub').textContent=`${formatFormulaForDisplay(evaluation.formula)} · ${evaluation.visual.length} dado(s) · ${meta.label||'Rolagem personalizada'}`;renderBreakdown(evaluation);$('repeatResult').disabled=false;lastRoll={formula:evaluation.formula,meta:{...meta},evaluation};}
+function renderBreakdown(evaluation){const box=$('breakdownList');box.innerHTML='';evaluation.groups.forEach(group=>{const row=document.createElement('div');row.className='break-row';const top=document.createElement('div');top.className='break-top';const formula=document.createElement('span');formula.className='break-formula';formula.textContent=formatFormulaForDisplay(group.label);const subtotal=document.createElement('span');subtotal.className='break-total';const signed=group.constant?group.sum:group.signed;subtotal.textContent=`${signed>=0?'+':''}${signed}`;top.append(formula,subtotal);row.append(top);if(!group.constant){const vals=document.createElement('div');vals.className='die-values';group.values.forEach((v,i)=>{const token=document.createElement('span');token.className='value-token '+(group.kept.has(i)?'kept':'dropped');token.textContent=String(v);token.title=group.kept.has(i)?'Mantido':'Descartado';vals.append(token);});row.append(vals);}box.append(row);});}
+function copyResult(){if(!lastRoll)return;const e=lastRoll.evaluation;const text=`${formatFormulaForDisplay(lastRoll.formula)} = ${e.total}\n${e.groups.map(g=>`${formatFormulaForDisplay(g.label)}: ${g.constant?g.signed:g.values.map((v,i)=>g.kept.has(i)?`[${v}]`:v).join(', ')} => ${g.signed}`).join('\n')}`;if(navigator.clipboard?.writeText){navigator.clipboard.writeText(text).then(()=>{$('copyResult').textContent='Copiado!';setTimeout(()=>$('copyResult').textContent='Copiar resultado',1300);}).catch(()=>window.prompt('Copie o resultado:',text));}else window.prompt('Copie o resultado:',text);}
 
 function showAppearanceError(message){$('appearanceStatus').textContent=message;$('appearanceStatus').classList.add('error');}
-function setAppearanceMode(mode){appearanceMode=mode;renderAppearanceControls();drawScene();}
+function setAppearanceMode(mode){cancelPendingImageEdit(false);appearanceMode=mode;renderAppearanceControls();drawScene();}
 function restoreAppearance(){
- appearanceSettings=appearanceMode==='global'?resetGlobalAppearance(appearanceSettings):resetIndividualAppearance(appearanceSettings,appearanceDie);
- pruneAppearanceTextures();saveAppearance();renderAppearanceControls();drawScene();
+ cancelPendingImageEdit(false);
+ replaceAppearanceSettings(appearanceMode==='global'?resetGlobalAppearance(appearanceSettings):resetIndividualAppearance(appearanceSettings,appearanceDie));
 }
-function importAppearanceImage(file){
+function stageAppearanceImage(file,target){
  if(!file)return;
  try{validateImportedImage(file);}catch(error){showAppearanceError(error.message);return;}
- const reader=new FileReader();
- reader.onerror=()=>showAppearanceError('O navegador não conseguiu ler o arquivo de imagem.');
- reader.onload=()=>{
-  if(typeof reader.result!=='string'||!isImageDataUrl(reader.result)){showAppearanceError('O conteúdo do arquivo não pôde ser validado como imagem.');return;}
-  const image=new Image();
-  image.onload=()=>{try{validateImportedImageDimensions(image.naturalWidth,image.naturalHeight);textureImages.set(reader.result,image);updateAppearanceValue('texture',reader.result);}catch(error){showAppearanceError(error.message);}};
-  image.onerror=()=>showAppearanceError('O conteúdo do arquivo não pôde ser aberto como imagem.');
-  image.src=reader.result;
+ cancelPendingImageEdit(false);
+ const generation=++imageImportGeneration;
+ const context={scope:appearanceMode,die:appearanceDie,face:Number(appearanceFace)};
+ const objectUrl=URL.createObjectURL(file),image=new Image();
+ image.onload=()=>{
+  if(generation!==imageImportGeneration){URL.revokeObjectURL(objectUrl);return;}
+  if(context.scope!==appearanceMode||context.die!==appearanceDie||(target==='face'&&context.face!==Number(appearanceFace))){
+   URL.revokeObjectURL(objectUrl);
+   showAppearanceError('A edição da imagem foi cancelada porque a face ou o dado selecionado mudou.');
+   return;
+  }
+  try{
+   validateImportedImageDimensions(image.naturalWidth,image.naturalHeight);
+   const previewId=globalThis.crypto?.randomUUID?.()??`${Date.now()}-${Math.random().toString(36).slice(2)}`;
+   const previewReference=`preview:${previewId}`;
+   pendingImageEdit={target,...context,file,image,objectUrl,previewReference,saving:false};
+   textureImages.set(previewReference,image);textureObjectUrls.set(previewReference,objectUrl);textureNames.set(previewReference,file.name);
+   renderAppearanceControls();drawScene();
+  }catch(error){URL.revokeObjectURL(objectUrl);showAppearanceError(error.message);}
  };
- reader.readAsDataURL(file);
+ image.onerror=()=>{URL.revokeObjectURL(objectUrl);if(generation===imageImportGeneration)showAppearanceError('O conteúdo do arquivo não pôde ser aberto como imagem.');};
+ image.src=objectUrl;
+}
+function cancelPendingImageEdit(refresh=true){
+ imageImportGeneration+=1;
+ if(!pendingImageEdit)return;
+ if(pendingImageEdit.saving)return;
+ releaseTexture(pendingImageEdit.previewReference);
+ pendingImageEdit=null;
+ if(refresh){renderAppearanceControls();drawScene();}
+}
+async function applyPendingImage(target){
+ const edit=pendingImageEdit;
+ if(!edit||edit.target!==target)return;
+ const button=target==='all'?'applyAppearanceTexture':'applyFaceTexture';
+ edit.saving=true;renderAppearanceControls();$(button).disabled=true;
+ try{
+  const reference=await storeDiceImage(edit.file,edit.file.name);
+  textureImages.set(reference,edit.image);textureObjectUrls.set(reference,edit.objectUrl);textureNames.set(reference,edit.file.name);
+  textureImages.delete(edit.previewReference);textureObjectUrls.delete(edit.previewReference);textureNames.delete(edit.previewReference);
+  pendingImageEdit=null;
+  const next=target==='all'
+   ?updateAppearance(appearanceSettings,edit.scope,edit.die,'texture',reference)
+   :updateFaceTexture(appearanceSettings,edit.die,edit.face,{imageId:reference});
+  replaceAppearanceSettings(next);
+ }catch(error){
+  console.error('Não foi possível salvar a imagem personalizada.',error);
+  edit.saving=false;renderAppearanceControls();
+  showAppearanceError(error.message||'Não foi possível salvar a imagem personalizada neste navegador.');
+ }finally{
+  $(button).disabled=false;
+ }
+}
+function updateFaceTextureValue(property,value){
+ const current=currentAppearance(appearanceDie).faceTextures?.[appearanceFace];
+ if(!current)return;
+ replaceAppearanceSettings(updateFaceTexture(appearanceSettings,appearanceDie,appearanceFace,{...current,[property]:value}));
+}
+function persistDiceSettings(){
+ try{saveDiceSettings(window.localStorage,settings);$('appearanceStatus').textContent='Configurações salvas neste navegador.';$('appearanceStatus').classList.remove('error');}
+ catch(error){console.error('Não foi possível salvar as configurações.',error);showAppearanceError('As configurações foram aplicadas nesta sessão, mas não puderam ser salvas neste navegador.');}
+}
+function renderSettingsControls(){
+ $('animationToggle').checked=settings.animation;$('soundToggle').checked=settings.sound;$('numbersToggle').checked=settings.numbers;
+ $('speedSelect').value=String(settings.speed);$('volumeRange').value=String(Math.round(settings.volume*100));$('volumeLabel').textContent=`${Math.round(settings.volume*100)}%`;
+ $('glowRange').value=String(settings.glow);$('zoomRange').value=String(Math.round(settings.zoom*100));
+}
+async function migrateLegacyImages(){
+ try{
+  const result=await migrateLegacyAppearanceImages(appearanceSettings,storeDiceImage);
+  if(result.migratedCount){
+   if(replaceAppearanceSettings(result.settings)){
+    $('appearanceStatus').textContent=`${result.migratedCount} imagem(ns) antiga(s) migrada(s) para armazenamento local seguro.`;
+    $('appearanceStatus').classList.remove('error');
+   }
+  }
+ }catch(error){
+  console.error('Não foi possível migrar imagens antigas para IndexedDB.',error);
+  showAppearanceError('As imagens antigas foram preservadas, mas não puderam ser migradas para o armazenamento local.');
+ }
 }
 
 function bindEvents(){
  document.querySelectorAll('[data-selected-die]').forEach(button=>button.addEventListener('click',()=>{selectedDieType=button.dataset.selectedDie;document.querySelectorAll('[data-selected-die]').forEach(item=>item.classList.toggle('active',item===button));renderDieQuantityControls();updateDicePreview();}));
  $('decreaseSelectedDie').addEventListener('click',()=>changeDieCount(selectedDieType,-1));
  $('increaseSelectedDie').addEventListener('click',()=>changeDieCount(selectedDieType,1));
- $('rollBtn').addEventListener('click',()=>runFormula($('formulaInput').value));$('formulaInput').addEventListener('keydown',e=>{if(e.key==='Enter')runFormula($('formulaInput').value);});
- $('poolModifier').addEventListener('change',refreshDiceBuilder);
- $('modifierCount').addEventListener('change',refreshDiceBuilder);$('rollBonus').addEventListener('input',()=>refreshDiceBuilder({updatePreview:false,preserveRoll:true}));
- $('presetAdvantage').addEventListener('click',()=>applyPreset('adv'));$('presetDisadvantage').addEventListener('click',()=>applyPreset('dis'));$('resetModifiers').addEventListener('click',()=>{$('poolModifier').value='none';$('modifierCount').value='1';$('rollBonus').value='0';refreshDiceBuilder();});
- $('copyResult').addEventListener('click',copyResult);$('repeatResult').addEventListener('click',()=>{if(lastRoll){$('formulaInput').value=lastRoll.formula;runFormula(lastRoll.formula,{label:'Repetição'});}});
+ $('rollBtn').addEventListener('click',()=>runFormula(buildFormulaFromControls()));
+ $('formulaInput').addEventListener('keydown',e=>{if(e.key==='Enter')runFormula(buildFormulaFromControls());});
+ $('poolModifier').addEventListener('change',()=>applyPreset($('poolModifier').value));
+ $('decreaseRollBonus').addEventListener('click',()=>changeRollModifier(-1));
+ $('increaseRollBonus').addEventListener('click',()=>changeRollModifier(1));
+ $('presetAdvantage').addEventListener('click',()=>applyPreset('adv'));$('presetDisadvantage').addEventListener('click',()=>applyPreset('dis'));$('resetModifiers').addEventListener('click',()=>{$('poolModifier').value='none';$('rollBonus').value='0';refreshDiceBuilder();});
+ $('copyResult').addEventListener('click',copyResult);$('repeatResult').addEventListener('click',()=>{if(lastRoll){$('formulaInput').value=formatFormulaForDisplay(lastRoll.formula);runFormula(lastRoll.formula,{label:'Repetição'});}});
  document.querySelectorAll('[data-appearance-mode]').forEach(button=>button.addEventListener('click',()=>setAppearanceMode(button.dataset.appearanceMode)));
- $('appearanceDie').addEventListener('change',event=>{appearanceDie=event.target.value;renderAppearanceControls();drawScene();});
+ $('appearanceDie').addEventListener('change',event=>{cancelPendingImageEdit(false);appearanceDie=event.target.value;appearanceFace=DICE_FACE_VALUES[appearanceDie][0];renderAppearanceControls();drawScene();});
+ $('appearanceFace').addEventListener('change',event=>{cancelPendingImageEdit(false);appearanceFace=Number(event.target.value);renderAppearanceControls();drawScene();});
  document.querySelectorAll('[data-palette]').forEach(button=>button.addEventListener('click',()=>updateAppearanceValue('palette',button.dataset.palette)));
  $('appearanceNumberColor').addEventListener('input',event=>updateAppearanceValue('numberColor',event.target.value));
  $('appearanceBorderColor').addEventListener('input',event=>updateAppearanceValue('borderColor',event.target.value));
@@ -698,24 +984,62 @@ function bindEvents(){
  $('textureScale').addEventListener('input',event=>updateAppearanceValue('textureScale',Number(event.target.value)));
  $('textureOffsetX').addEventListener('input',event=>updateAppearanceValue('textureOffsetX',Number(event.target.value)));
  $('textureOffsetY').addEventListener('input',event=>updateAppearanceValue('textureOffsetY',Number(event.target.value)));
- $('centerTexture').addEventListener('click',()=>{updateAppearanceValue('textureScale',1);updateAppearanceValue('textureOffsetX',0);updateAppearanceValue('textureOffsetY',0);});
+ $('textureRotation').addEventListener('input',event=>updateAppearanceValue('textureRotation',Number(event.target.value)));
+ $('textureFit').addEventListener('change',event=>updateAppearanceValue('textureFit',event.target.value));
+ $('centerTexture').addEventListener('click',()=>{
+  let next=appearanceSettings;
+  for(const [property,value] of [['textureScale',1],['textureOffsetX',0],['textureOffsetY',0],['textureRotation',0]]){
+   next=updateAppearance(next,appearanceMode,appearanceDie,property,value);
+  }
+  replaceAppearanceSettings(next);
+ });
+ $('faceTextureScale').addEventListener('input',event=>updateFaceTextureValue('scale',Number(event.target.value)));
+ $('faceTextureOffsetX').addEventListener('input',event=>updateFaceTextureValue('offsetX',Number(event.target.value)));
+ $('faceTextureOffsetY').addEventListener('input',event=>updateFaceTextureValue('offsetY',Number(event.target.value)));
+ $('faceTextureRotation').addEventListener('input',event=>updateFaceTextureValue('rotation',Number(event.target.value)));
+ $('faceTextureFit').addEventListener('change',event=>updateFaceTextureValue('fit',event.target.value));
+ $('resetFaceTextureFraming').addEventListener('click',()=>{
+  const current=currentAppearance(appearanceDie).faceTextures?.[appearanceFace];
+  if(current)replaceAppearanceSettings(updateFaceTexture(appearanceSettings,appearanceDie,appearanceFace,{imageId:current.imageId}));
+ });
  document.querySelectorAll('[data-inherit-property]').forEach(button=>button.addEventListener('click',()=>{
   if(appearanceMode!=='individual')return;
-  appearanceSettings=inheritAppearanceProperty(appearanceSettings,appearanceDie,button.dataset.inheritProperty);
-  pruneAppearanceTextures();saveAppearance();renderAppearanceControls();drawScene();
+  replaceAppearanceSettings(inheritAppearanceProperty(appearanceSettings,appearanceDie,button.dataset.inheritProperty));
  }));
- $('appearanceTexture').addEventListener('change',event=>{const file=event.target.files?.[0];event.target.value='';importAppearanceImage(file);});
+ $('appearanceTexture').addEventListener('change',event=>{const file=event.target.files?.[0];event.target.value='';stageAppearanceImage(file,'all');});
+ $('applyAppearanceTexture').addEventListener('click',()=>applyPendingImage('all'));
+ $('cancelAppearanceTexture').addEventListener('click',()=>cancelPendingImageEdit());
  $('removeAppearanceTexture').addEventListener('click',()=>updateAppearanceValue('texture',null));
+ $('appearanceFaceTexture').addEventListener('change',event=>{const file=event.target.files?.[0];event.target.value='';stageAppearanceImage(file,'face');});
+ $('applyFaceTexture').addEventListener('click',()=>applyPendingImage('face'));
+ $('cancelFaceTexture').addEventListener('click',()=>cancelPendingImageEdit());
+ $('removeFaceTexture').addEventListener('click',()=>replaceAppearanceSettings(removeFaceTexture(appearanceSettings,appearanceDie,appearanceFace)));
  $('resetAppearance').addEventListener('click',restoreAppearance);
- $('glowRange').addEventListener('input',e=>{glow=Number(e.target.value);drawScene();});$('zoomRange').addEventListener('input',e=>{zoom=Number(e.target.value)/100;drawScene();});
- $('animationToggle').addEventListener('change',e=>settings.animation=e.target.checked);$('soundToggle').addEventListener('change',e=>settings.sound=e.target.checked);$('numbersToggle').addEventListener('change',e=>{settings.numbers=e.target.checked;drawScene();});$('speedSelect').addEventListener('change',e=>settings.speed=Number(e.target.value));$('volumeRange').addEventListener('input',e=>{settings.volume=Number(e.target.value)/100;$('volumeLabel').textContent=e.target.value+'%';});
- $('resetBtn').addEventListener('click',()=>{appearanceSettings=resetAllAppearance();appearanceMode='global';appearanceDie='d20';pruneAppearanceTextures();saveAppearance();glow=38;zoom=1;settings.animation=true;settings.sound=true;settings.numbers=true;settings.speed=1;settings.volume=.65;dieCounts={d4:0,d6:0,d8:0,d10:0,d100:0,d12:0,d20:1};$('poolModifier').value='none';$('modifierCount').value='1';$('rollBonus').value='0';$('glowRange').value='38';$('zoomRange').value='100';$('animationToggle').checked=true;$('soundToggle').checked=true;$('numbersToggle').checked=true;$('speedSelect').value='1';$('volumeRange').value='65';$('volumeLabel').textContent='65%';renderAppearanceControls();refreshDiceBuilder();drawScene();});
- $('helpBtn').addEventListener('click',()=>alert('Escolha a quantidade de cada tipo de dado nos controles + e −. A fórmula é montada automaticamente.\n\nModificadores: Vantagem e desvantagem aplicam-se aos D20; Manter/descartar atua separadamente em cada grupo. O campo Bônus/penalidade aceita valores positivos e negativos.\n\nArraste a mesa para mudar a orientação e use o controle de zoom.'));
+ $('glowRange').addEventListener('input',event=>{glow=Number(event.target.value);settings.glow=glow;drawScene();});
+ $('glowRange').addEventListener('change',persistDiceSettings);
+ $('zoomRange').addEventListener('input',event=>{zoom=Number(event.target.value)/100;settings.zoom=zoom;drawScene();});
+ $('zoomRange').addEventListener('change',persistDiceSettings);
+ $('animationToggle').addEventListener('change',event=>{settings.animation=event.target.checked;persistDiceSettings();});
+ $('soundToggle').addEventListener('change',event=>{settings.sound=event.target.checked;persistDiceSettings();});
+ $('numbersToggle').addEventListener('change',event=>{settings.numbers=event.target.checked;persistDiceSettings();drawScene();});
+ $('speedSelect').addEventListener('change',event=>{settings.speed=Number(event.target.value);persistDiceSettings();});
+ $('volumeRange').addEventListener('input',event=>{settings.volume=Number(event.target.value)/100;$('volumeLabel').textContent=`${event.target.value}%`;});
+ $('volumeRange').addEventListener('change',persistDiceSettings);
+ $('resetBtn').addEventListener('click',()=>{
+  cancelPendingImageEdit(false);appearanceMode='global';appearanceDie='d20';appearanceFace=DICE_FACE_VALUES.d20[0];
+  replaceAppearanceSettings(resetAllAppearance());
+  Object.assign(settings,DEFAULT_DICE_SETTINGS);glow=settings.glow;zoom=settings.zoom;persistDiceSettings();renderSettingsControls();
+  dieCounts={d4:0,d6:0,d8:0,d10:0,d100:0,d12:0,d20:1};selectedDieType='d20';
+  document.querySelectorAll('[data-selected-die]').forEach(button=>button.classList.toggle('active',button.dataset.selectedDie==='d20'));
+  $('poolModifier').value='none';$('rollBonus').value='0';
+  renderAppearanceControls();refreshDiceBuilder();drawScene();
+ });
+ $('helpBtn').addEventListener('click',()=>alert('Use os botões de quantidade, as regras dos dados e os controles +/− do modificador. A fórmula é montada automaticamente e não pode ser editada diretamente. O D% usa resultados de 10 a 100 e mostra 100 como 00.\n\nVantagem e desvantagem mantêm o maior ou o menor valor entre os D20 rolados; a fórmula mostra essa regra por extenso. Imagens podem ser aplicadas a todas as faces ou individualmente por face; confirme para salvar no navegador.\n\nArraste a mesa para mudar a orientação e use os controles de zoom, animação e som.'));
  canvas.addEventListener('pointerdown',e=>{if(isRolling)return;dragState={x:e.clientX,y:e.clientY,rotation:cameraRotation};canvas.setPointerCapture(e.pointerId);canvas.classList.add('dragging');});
  canvas.addEventListener('pointermove',e=>{if(!dragState||isRolling)return;const dx=e.clientX-dragState.x,dy=e.clientY-dragState.y;const qx=qAxis([0,1,0],dx*.008),qy=qAxis([1,0,0],dy*.008);const change=qMul(qx,qy);dice.forEach(d=>d.rotation=qMul(change,d.rotation));drawScene();});
  const endDrag=()=>{dragState=null;canvas.classList.remove('dragging');};canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);
 }
-function initial(){renderAppearanceControls();if(appearanceLoadError)showAppearanceError('Não foi possível carregar as configurações de aparência salvas.');renderDieQuantityControls();refreshDiceBuilder();bindEvents();resizeCanvas();if(window.ResizeObserver)new ResizeObserver(resizeCanvas).observe(canvas);else window.addEventListener('resize',resizeCanvas);}
+function initial(){renderAppearanceControls();renderSettingsControls();if(appearanceLoadError||settingsLoadError)showAppearanceError('Não foi possível carregar todas as configurações salvas neste navegador.');renderDieQuantityControls();refreshDiceBuilder();bindEvents();resizeCanvas();if(window.ResizeObserver)new ResizeObserver(resizeCanvas).observe(canvas);else window.addEventListener('resize',resizeCanvas);void migrateLegacyImages();}
 initial();
 })();
 </script>

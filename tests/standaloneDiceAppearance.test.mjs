@@ -2,13 +2,17 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   createDefaultAppearanceSettings,
+  getAppearanceImageReferences,
   inheritAppearanceProperty,
   loadAppearanceSettings,
   parseAppearanceSettings,
+  removeFaceTexture,
   resetIndividualAppearance,
   resolveAppearance,
   saveAppearanceSettings,
+  updateFaceTexture,
   updateAppearance,
+  validateImportedImage,
   validateImportedImageDimensions,
 } from '../diceAppearance.js'
 
@@ -70,13 +74,57 @@ test('standalone texture framing settings inherit and persist', () => {
     getItem() { return this.value },
     setItem(_key, value) { this.value = value },
   }
-  const global = updateAppearance(createDefaultAppearanceSettings(), 'global', 'd20', 'textureScale', 1.5)
+  const global = updateAppearance(updateAppearance(createDefaultAppearanceSettings(), 'global', 'd20', 'textureScale', 1.5), 'global', 'd20', 'textureRotation', 90)
   const individual = updateAppearance(global, 'individual', 'd20', 'textureOffsetX', 0.25)
 
   saveAppearanceSettings(storage, individual)
   const restored = loadAppearanceSettings(storage)
 
   assert.equal(resolveAppearance(restored, 'd6').textureScale, 1.5)
+  assert.equal(resolveAppearance(restored, 'd6').textureRotation, 90)
   assert.equal(resolveAppearance(restored, 'd20').textureOffsetX, 0.25)
-  assert.throws(() => validateImportedImageDimensions(3000, 2000), /4 milhões de pixels/)
+  assert.throws(() => validateImportedImageDimensions(5000, 4000), /16 milhões de pixels/)
+  assert.throws(() => updateAppearance(global, 'global', 'd20', 'textureRotation', 181), /rotação/)
+})
+
+test('face images are isolated by die and use the percentile face labels', () => {
+  let settings = createDefaultAppearanceSettings()
+  settings = updateFaceTexture(settings, 'd20', 20, { imageId: 'idb:d20-face-20' })
+  settings = updateFaceTexture(settings, 'd100', 100, { imageId: 'idb:d100-face-100', rotation: 45, fit: 'contain' })
+
+  assert.equal(resolveAppearance(settings, 'd20').faceTextures['20'].imageId, 'idb:d20-face-20')
+  assert.equal(resolveAppearance(settings, 'd100').faceTextures['100'].imageId, 'idb:d100-face-100')
+  assert.equal(resolveAppearance(settings, 'd100').faceTextures['100'].rotation, 45)
+  assert.deepEqual([...getAppearanceImageReferences(settings)].sort(), ['idb:d100-face-100', 'idb:d20-face-20'])
+
+  const withoutD20 = removeFaceTexture(settings, 'd20', 20)
+  assert.equal(resolveAppearance(withoutD20, 'd20').faceTextures['20'], undefined)
+  assert.equal(resolveAppearance(withoutD20, 'd100').faceTextures['100'].imageId, 'idb:d100-face-100')
+})
+
+test('invalid face assignments and out-of-range image framing are rejected', () => {
+  const settings = createDefaultAppearanceSettings()
+  assert.throws(() => updateFaceTexture(settings, 'd100', 1, { imageId: 'idb:img-1' }), /não pertence/)
+  assert.throws(() => updateFaceTexture(settings, 'd20', 20, { imageId: 'data:image/png;base64,AA==' }), /IndexedDB/)
+  assert.throws(() => updateFaceTexture(settings, 'd20', 20, { imageId: 'idb:image-123', scale: 4 }), /escala/)
+})
+
+test('legacy appearance version and base64 textures remain readable for migration', () => {
+  const legacyTexture = 'data:image/png;base64,AA=='
+  const parsed = parseAppearanceSettings(JSON.stringify({
+    version: 1,
+    global: { texture: legacyTexture },
+    individual: { d20: { texture: legacyTexture } },
+  }))
+
+  assert.equal(parsed.version, 2)
+  assert.equal(parsed.global.texture, legacyTexture)
+  assert.equal(parsed.individual.d20.texture, legacyTexture)
+})
+
+test('image validation rejects unsupported, empty, and oversized files', () => {
+  assert.throws(() => validateImportedImage({ type: 'image/svg+xml', size: 100 }), /PNG, JPEG ou WebP/)
+  assert.throws(() => validateImportedImage({ type: 'image/png', size: 0 }), /vazio/)
+  assert.throws(() => validateImportedImage({ type: 'image/png', size: 5 * 1024 * 1024 + 1 }), /5 MB/)
+  assert.throws(() => validateImportedImageDimensions(0, 20), /dimensões/)
 })
