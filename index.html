@@ -865,7 +865,7 @@ function runFormula(formula,meta={}){
   $('formulaError').textContent='';
   const shouldAnimate=settings.animation&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(shouldAnimate){animatePhysicsRoll(evaluation,meta);}
-  else{dice=buildVisualDice(evaluation);dice.forEach(d=>d.rotation=d.end);drawScene();finishRoll(evaluation,meta);}
+  else{playRollSound(evaluation.visual.length);dice=buildVisualDice(evaluation);dice.forEach(d=>d.rotation=d.end);drawScene();finishRoll(evaluation,meta);}
 }
 function setControlsDisabled(disabled){$('rollBtn').disabled=disabled;document.querySelectorAll('.quantity-change,#poolModifier,#rollBonus,#formulaInput,.modifier-change,#presetAdvantage,#presetDisadvantage,#resetModifiers').forEach(el=>el.disabled=disabled);updateRollModifierStepper(disabled);}
 function finishRoll(evaluation,meta){isRolling=false;physicsRoll=null;setControlsDisabled(false);$('resultTotal').textContent=String(evaluation.total);$('resultSub').textContent=`${formatFormulaForDisplay(evaluation.formula)} · ${evaluation.visual.length} dado(s) · ${meta.label||'Rolagem personalizada'}`;renderBreakdown(evaluation);$('repeatResult').disabled=false;lastRoll={formula:evaluation.formula,meta:{...meta},evaluation};}

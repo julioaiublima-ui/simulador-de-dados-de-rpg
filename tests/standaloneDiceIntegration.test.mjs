@@ -77,3 +77,12 @@ test('animated rolls hide previous dice values until the final face alignment co
   assert.match(animation, /breakdownList'\)\.innerHTML='<div class="empty">Aguardando o fim da rolagem para mostrar os valores finais\.<\/div>'/)
   assert.ok(animation.indexOf('Aguardando o fim da rolagem') < animation.indexOf('requestAnimationFrame(animate)'))
 })
+
+test('roll sound still plays when animation is disabled or reduced by system preferences', () => {
+  const rollFormula = inlineModule.slice(
+    inlineModule.indexOf('function runFormula('),
+    inlineModule.indexOf('\nfunction setControlsDisabled('),
+  )
+
+  assert.match(rollFormula, /else\{playRollSound\(evaluation\.visual\.length\);/)
+})
