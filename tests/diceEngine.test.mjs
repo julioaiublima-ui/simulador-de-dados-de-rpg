@@ -91,6 +91,27 @@ test('disadvantage rolls at least two dice and keeps the lowest', () => {
   assert.equal(result.total, 3)
 })
 
+test('highest rule keeps one maximum across mixed dice and applies modifiers after it', () => {
+  const result = rollDiceFormula('4d12 + 1d20 + 5', {
+    randomInt: sequence(6, 9, 1, 4, 13),
+    rule: 'highest',
+  })
+
+  assert.equal(result.formula, '4d12+1d20+5')
+  assert.deepEqual(result.values, [7, 10, 2, 5, 14])
+  assert.deepEqual(result.keptValues, [14])
+  assert.equal(result.naturalTotal, 14)
+  assert.equal(result.modifier, 5)
+  assert.equal(result.total, 19)
+  assert.deepEqual(result.groups.map((group) => group.kind === 'dice' ? group.keptValues : group.signedValue), [[], [14], 5])
+  assert.deepEqual(result.visual.map((die) => die.kept), [false, false, false, false, true])
+  assert.equal(result.detail, 'Maior entre [7, 10, 2, 5, 14] → 14 + 5 = 19')
+})
+
+test('highest rule rejects a formula without dice', () => {
+  assert.throws(() => rollDiceFormula('5', { rule: 'highest' }), /pelo menos um dado/)
+})
+
 test('10d6 + 5 sums all ten dice and the modifier', () => {
   const result = rollDiceFormula('10d6+5', { randomInt: sequence(0, 1, 2, 3, 4, 5, 0, 1, 2, 3) })
 

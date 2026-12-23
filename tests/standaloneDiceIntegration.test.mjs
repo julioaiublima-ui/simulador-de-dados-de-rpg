@@ -18,7 +18,7 @@ test('standalone page parses and delegates formula evaluation to the shared engi
 
   assert.deepEqual(syntaxErrors, [])
   assert.match(inlineModule, /import \{ DiceFormulaError, rollDiceFormula \} from '\.\/src\/core\/diceEngine\.ts'/)
-  assert.match(inlineModule, /rollDiceFormula\(formula,\{d100Mode:'percentile'\}\)/)
+  assert.match(inlineModule, /rollDiceFormula\(formula,\{d100Mode:'percentile',rule\}\)/)
   assert.match(inlineModule, /createDicePhysicsSimulation/)
   assert.match(inlineModule, /import \{ selectDieType \} from '\.\/src\/core\/diceSelection\.js'/)
   assert.match(inlineModule, /physicsRoll\.step/)
@@ -29,13 +29,14 @@ test('standalone interface no longer exposes roll history controls', () => {
   assert.doesNotMatch(page, /id="historyList"|id="clearHistory"|<h3>Histórico<\/h3>/)
 })
 
-test('standalone rule selector exposes only normal, advantage, and disadvantage', () => {
+test('standalone rule selector exposes normal, highest, advantage, and disadvantage', () => {
   const options = [...page.matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g)]
     .map(([, value, label]) => ({ value, label }))
-    .filter(({ value }) => ['none', 'adv', 'dis', 'kh', 'kl', 'dh', 'dl'].includes(value))
+    .filter(({ value }) => ['none', 'highest', 'adv', 'dis', 'kh', 'kl', 'dh', 'dl'].includes(value))
 
   assert.deepEqual(options, [
     { value: 'none', label: 'Normal · somar todos' },
+    { value: 'highest', label: 'Maior resultado · usar um só' },
     { value: 'adv', label: 'Vantagem · D20 maior' },
     { value: 'dis', label: 'Desvantagem · D20 menor' },
   ])
@@ -93,4 +94,12 @@ test('result view displays the complete calculation returned by the dice engine'
   assert.match(inlineModule, /\$\('calculationDetail'\)\.textContent=evaluation\.detail/)
   assert.match(inlineModule, /\$\('calculationSummary'\)\.hidden=false/)
   assert.match(inlineModule, /\$\('calculationSummary'\)\.hidden=true/)
+})
+
+test('highest result rule is passed into the dice engine and repeated with the same rule', () => {
+  assert.match(inlineModule, /function selectedDiceRule/)
+  assert.match(inlineModule, /rollDiceFormula\(formula,\{d100Mode:'percentile',rule\}\)/)
+  assert.match(inlineModule, /\.\.\.lastRoll\.meta,label:'Repetição'/)
+  assert.match(inlineModule, /maior resultado entre todos/)
+  assert.match(inlineModule, /const rule=lastRoll\.meta\.rule==='highest'\?/)
 })

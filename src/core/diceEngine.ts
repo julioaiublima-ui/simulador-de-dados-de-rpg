@@ -1,4 +1,4 @@
-export type DiceRule = 'normal' | 'advantage' | 'disadvantage'
+export type DiceRule = 'normal' | 'advantage' | 'disadvantage' | 'highest'
 export type DicePoolModifier = 'kh' | 'kl' | 'dh' | 'dl'
 export const SUPPORTED_DICE_SIDES = [4, 6, 8, 10, 12, 20, 100] as const
 
@@ -152,11 +152,11 @@ function getRollPlan(formula: string, options: DiceRollOptions): RollPlan {
   const terms = parseFormula(formula)
   const rule = options.rule ?? 'normal'
 
-  if (rule !== 'normal' && rule !== 'advantage' && rule !== 'disadvantage') {
+  if (rule !== 'normal' && rule !== 'advantage' && rule !== 'disadvantage' && rule !== 'highest') {
     throw new DiceFormulaError('A regra de rolagem não é compatível.')
   }
 
-  if (rule !== 'normal') {
+  if (rule === 'advantage' || rule === 'disadvantage') {
     const diceTerms = terms.filter((term): term is Extract<DiceFormulaTerm, { kind: 'dice' }> => term.kind === 'dice')
     if (diceTerms.length !== 1) {
       throw new DiceFormulaError('Vantagem e desvantagem precisam de um único grupo de dados.')
@@ -164,6 +164,10 @@ function getRollPlan(formula: string, options: DiceRollOptions): RollPlan {
     diceTerms[0].count = Math.max(2, diceTerms[0].count)
     diceTerms[0].poolModifier = rule === 'advantage' ? 'kh' : 'kl'
     diceTerms[0].modifierCount = 1
+  }
+
+  if (rule === 'highest' && !terms.some((term) => term.kind === 'dice')) {
+    throw new DiceFormulaError('A regra de maior resultado precisa de pelo menos um dado.')
   }
 
   const additionalModifier = options.additionalModifier ?? 0
@@ -264,6 +268,31 @@ export function rollDiceFormula(formula: string, options: DiceRollOptions = {}):
     })
   })
 
+  if (options.rule === 'highest') {
+    const highestDie = visual.reduce<DiceRollVisual | undefined>(
+      (highest, die) => !highest || die.value > highest.value ? die : highest,
+      undefined,
+    )
+    if (highestDie) {
+      naturalTotal = 0
+      keptValues.length = 0
+      visual.forEach((die) => {
+        die.kept = die.termIndex === highestDie.termIndex && die.ordinal === highestDie.ordinal
+      })
+      groups.forEach((group) => {
+        if (group.kind === 'constant') return
+        const isWinner = group.termIndex === highestDie.termIndex
+        const kept = isWinner ? [highestDie.ordinal] : []
+        group.keptIndices = kept
+        group.keptValues = isWinner ? [highestDie.value] : []
+        group.subtotal = group.keptValues.reduce((sum, value) => sum + value, 0)
+        group.signedSubtotal = group.sign * group.subtotal
+        naturalTotal += group.signedSubtotal
+        keptValues.push(...group.keptValues)
+      })
+    }
+  }
+
   const total = naturalTotal + modifier
   if (!Number.isSafeInteger(total)) {
     throw new DiceFormulaError('O resultado excede o limite numérico permitido.')
@@ -276,7 +305,7 @@ export function rollDiceFormula(formula: string, options: DiceRollOptions = {}):
     naturalTotal,
     modifier,
     total,
-    detail: formatRollDetail(groups, total),
+    detail: formatRollDetail(groups, total, options.rule ?? 'normal'),
     groups,
     visual,
   }
@@ -296,7 +325,24 @@ function getKeptIndices(
   return ascending.slice(0, values.length - modifierCount).map(({ index }) => index)
 }
 
-function formatRollDetail(groups: DiceRollGroup[], total: number): string {
+function formatRollDetail(groups: DiceRollGroup[], total: number, rule: DiceRule): string {
+  if (rule === 'highest') {
+    const diceGroups = groups.filter((group): group is Extract<DiceRollGroup, { kind: 'dice' }> => group.kind === 'dice')
+    const rolledValues = diceGroups.flatMap((group) => group.values)
+    const selectedGroup = diceGroups.find((group) => group.keptValues.length > 0)
+    const selectedValue = selectedGroup ? selectedGroup.sign * selectedGroup.keptValues[0] : 0
+    let expression = selectedValue < 0 ? `− ${Math.abs(selectedValue)}` : String(selectedValue)
+
+    groups.forEach((group) => {
+      if (group.kind !== 'constant') return
+      expression += group.signedValue < 0
+        ? ` − ${Math.abs(group.signedValue)}`
+        : ` + ${group.signedValue}`
+    })
+
+    return `Maior entre [${rolledValues.join(', ')}] → ${expression} = ${total}`
+  }
+
   const parts: string[] = []
   for (const group of groups) {
     let sign: 1 | -1

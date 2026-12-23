@@ -245,7 +245,7 @@ details[open] .rotate-icon { transform:rotate(180deg); }
           <div class="modifier-panel">
             <div class="modifier-title">Modificadores da rolagem</div>
             <div class="modifier-controls">
-              <div><label for="poolModifier">Regra dos dados</label><select id="poolModifier"><option value="none">Normal · somar todos</option><option value="adv">Vantagem · D20 maior</option><option value="dis">Desvantagem · D20 menor</option></select></div>
+              <div><label for="poolModifier">Regra dos dados</label><select id="poolModifier"><option value="none">Normal · somar todos</option><option value="highest">Maior resultado · usar um só</option><option value="adv">Vantagem · D20 maior</option><option value="dis">Desvantagem · D20 menor</option></select></div>
               <div><label for="rollBonus">Modificador</label><div class="modifier-stepper"><button type="button" class="modifier-change" id="decreaseRollBonus" aria-label="Diminuir modificador">−</button><input id="rollBonus" type="number" min="-999" max="999" step="1" value="0" readonly aria-readonly="true" inputmode="none"><button type="button" class="modifier-change" id="increaseRollBonus" aria-label="Aumentar modificador">+</button></div></div>
             </div>
             <div class="modifier-note" id="modifierNote">Escolha quantos dados de cada tipo quer rolar. A fórmula será atualizada automaticamente.</div>
@@ -423,8 +423,11 @@ function qRotate(q,v){const u=q.slice(0,3),s=q[3];return add(add(mul(u,2*dot(u,v
 function qFromTo(a,b){const x=norm(a),y=norm(b),d=dot(x,y);if(d<-.99999){let ax=cross(x,[1,0,0]);if(mag(ax)<.01)ax=cross(x,[0,1,0]);return qAxis(ax,Math.PI);}const c=cross(x,y),q=[c[0],c[1],c[2],1+d],m=mag(q);return q.map(v=>v/m);}
 function qSlerp(a,b,t){let cos=a.reduce((s,v,i)=>s+v*b[i],0),end=b;if(cos<0){cos=-cos;end=b.map(v=>-v);}if(cos>.9995)return norm(a.map((v,i)=>v+(end[i]-v)*t));const th=Math.acos(Math.min(1,cos)),sn=Math.sin(th);return norm(a.map((v,i)=>v*Math.sin((1-t)*th)/sn+end[i]*Math.sin(t*th)/sn));}
 
-function evaluateFormula(formula) {
- const result=rollDiceFormula(formula,{d100Mode:'percentile'});
+function selectedDiceRule(mode=$('poolModifier').value){
+ return mode==='highest'?'highest':mode==='adv'?'advantage':mode==='dis'?'disadvantage':'normal';
+}
+function evaluateFormula(formula,rule=selectedDiceRule()) {
+ const result=rollDiceFormula(formula,{d100Mode:'percentile',rule});
  const groups=result.groups.map(group=>group.kind==='constant'
   ?{label:`Modificador ${group.signedValue>=0?'+':''}${group.signedValue}`,sum:group.signedValue,constant:true}
   :{label:group.label,values:group.values,kept:new Set(group.keptIndices),subtotal:group.subtotal,signed:group.signedSubtotal,sign:group.sign,termIndex:group.termIndex});
@@ -733,7 +736,8 @@ function buildFormulaFromControls(){
  if(bonus<0)formula+=String(bonus);
  $('formulaInput').value=formatFormulaForDisplay(formula);
  let note='Fórmula montada automaticamente a partir das quantidades e do modificador.';
- if(mode==='adv'||mode==='dis')note=`Vantagem/desvantagem mantém o ${mode==='adv'?'maior':'menor'} entre os D20 rolados. O modificador numérico é aplicado separadamente.`;
+ if(mode==='highest')note='Rola todos os dados e usa somente o maior resultado no total. O modificador numérico é aplicado depois.';
+ else if(mode==='adv'||mode==='dis')note=`Vantagem/desvantagem mantém o ${mode==='adv'?'maior':'menor'} entre os D20 rolados. O modificador numérico é aplicado separadamente.`;
  $('modifierNote').textContent=note;
  return formula;
 }
@@ -768,6 +772,9 @@ function refreshDiceBuilder({updatePreview=true,preserveRoll=false}={}){
  if((mode==='adv'||mode==='dis')&&dieCounts.d20===0){
  modifierError='Adicione ao menos um D20 para usar vantagem ou desvantagem.';
  }
+ if(mode==='highest'&&selectedDiceTotal()===0){
+ modifierError='Adicione pelo menos um dado para usar a regra de maior resultado.';
+ }
  renderDieQuantityControls();
  const formula=buildFormulaFromControls();
  $('formulaError').textContent=modifierError||(selectedDiceTotal()>24?'Selecione no máximo 24 dados.':'');
@@ -775,8 +782,9 @@ function refreshDiceBuilder({updatePreview=true,preserveRoll=false}={}){
  updateRollModifierStepper();
  if(!preserveRoll||!lastRoll){
   $('resultTotal').textContent='—';
-  $('resultSub').textContent=formula?`${formatFormulaForDisplay(formula)} · prévia dos dados, ainda sem rolagem`:'Escolha pelo menos um dado para começar.';
+  $('resultSub').textContent=formula?`${formatFormulaForDisplay(formula)}${mode==='highest'?' · maior resultado entre todos':''} · prévia dos dados, ainda sem rolagem`:'Escolha pelo menos um dado para começar.';
   $('breakdownList').innerHTML='<div class="empty">O detalhamento aparecerá depois da rolagem.</div>';
+  $('calculationSummary').hidden=true;
   $('repeatResult').disabled=true;lastRoll=null;
  }
  if(updatePreview)updateDicePreview();
@@ -864,7 +872,9 @@ function animatePhysicsRoll(evaluation,meta){
 
 function runFormula(formula,meta={}){
   if(isRolling)return;let evaluation;
-  try{evaluation=evaluateFormula(formula);}catch(error){if(!(error instanceof DiceFormulaError))throw error;$('formulaError').textContent=error.message;return;}
+  const rule=meta.rule??selectedDiceRule();
+  meta={...meta,rule};
+  try{evaluation=evaluateFormula(formula,rule);}catch(error){if(!(error instanceof DiceFormulaError))throw error;$('formulaError').textContent=error.message;return;}
   $('formulaError').textContent='';
   $('calculationSummary').hidden=true;
   const shouldAnimate=settings.animation&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -872,9 +882,9 @@ function runFormula(formula,meta={}){
   else{playRollSound(evaluation.visual.length);dice=buildVisualDice(evaluation);dice.forEach(d=>d.rotation=d.end);drawScene();finishRoll(evaluation,meta);}
 }
 function setControlsDisabled(disabled){$('rollBtn').disabled=disabled;document.querySelectorAll('.quantity-change,#poolModifier,#rollBonus,#formulaInput,.modifier-change,#presetAdvantage,#presetDisadvantage,#resetModifiers').forEach(el=>el.disabled=disabled);updateRollModifierStepper(disabled);}
-function finishRoll(evaluation,meta){isRolling=false;physicsRoll=null;setControlsDisabled(false);$('resultTotal').textContent=String(evaluation.total);$('resultSub').textContent=`${formatFormulaForDisplay(evaluation.formula)} · ${evaluation.visual.length} dado(s) · ${meta.label||'Rolagem personalizada'}`;renderBreakdown(evaluation);$('calculationDetail').textContent=evaluation.detail;$('calculationSummary').hidden=false;$('repeatResult').disabled=false;lastRoll={formula:evaluation.formula,meta:{...meta},evaluation};}
+function finishRoll(evaluation,meta){isRolling=false;physicsRoll=null;setControlsDisabled(false);$('resultTotal').textContent=String(evaluation.total);$('resultSub').textContent=`${formatFormulaForDisplay(evaluation.formula)}${meta.rule==='highest'?' · maior resultado entre todos':''} · ${evaluation.visual.length} dado(s) · ${meta.label||'Rolagem personalizada'}`;renderBreakdown(evaluation);$('calculationDetail').textContent=evaluation.detail;$('calculationSummary').hidden=false;$('repeatResult').disabled=false;lastRoll={formula:evaluation.formula,meta:{...meta},evaluation};}
 function renderBreakdown(evaluation){const box=$('breakdownList');box.innerHTML='';evaluation.groups.forEach(group=>{const row=document.createElement('div');row.className='break-row';const top=document.createElement('div');top.className='break-top';const formula=document.createElement('span');formula.className='break-formula';formula.textContent=formatFormulaForDisplay(group.label);const subtotal=document.createElement('span');subtotal.className='break-total';const signed=group.constant?group.sum:group.signed;subtotal.textContent=`${signed>=0?'+':''}${signed}`;top.append(formula,subtotal);row.append(top);if(!group.constant){const vals=document.createElement('div');vals.className='die-values';group.values.forEach((v,i)=>{const token=document.createElement('span');token.className='value-token '+(group.kept.has(i)?'kept':'dropped');token.textContent=String(v);token.title=group.kept.has(i)?'Mantido':'Descartado';vals.append(token);});row.append(vals);}box.append(row);});}
-function copyResult(){if(!lastRoll)return;const e=lastRoll.evaluation;const text=`${formatFormulaForDisplay(lastRoll.formula)} = ${e.total}\n${e.groups.map(g=>`${formatFormulaForDisplay(g.label)}: ${g.constant?g.signed:g.values.map((v,i)=>g.kept.has(i)?`[${v}]`:v).join(', ')} => ${g.signed}`).join('\n')}`;if(navigator.clipboard?.writeText){navigator.clipboard.writeText(text).then(()=>{$('copyResult').textContent='Copiado!';setTimeout(()=>$('copyResult').textContent='Copiar resultado',1300);}).catch(()=>window.prompt('Copie o resultado:',text));}else window.prompt('Copie o resultado:',text);}
+function copyResult(){if(!lastRoll)return;const e=lastRoll.evaluation;const rule=lastRoll.meta.rule==='highest'?' (maior resultado entre todos)':'';const text=`${formatFormulaForDisplay(lastRoll.formula)}${rule} = ${e.total}\nConta: ${e.detail}\n${e.groups.map(g=>`${formatFormulaForDisplay(g.label)}: ${g.constant?g.signed:g.values.map((v,i)=>g.kept.has(i)?`[${v}]`:v).join(', ')} => ${g.signed}`).join('\n')}`;if(navigator.clipboard?.writeText){navigator.clipboard.writeText(text).then(()=>{$('copyResult').textContent='Copiado!';setTimeout(()=>$('copyResult').textContent='Copiar resultado',1300);}).catch(()=>window.prompt('Copie o resultado:',text));}else window.prompt('Copie o resultado:',text);}
 
 function showAppearanceError(message){$('appearanceStatus').textContent=message;$('appearanceStatus').classList.add('error');}
 function setAppearanceMode(mode){cancelPendingImageEdit(false);appearanceMode=mode;renderAppearanceControls();drawScene();}
@@ -984,7 +994,7 @@ function bindEvents(){
  $('decreaseRollBonus').addEventListener('click',()=>changeRollModifier(-1));
  $('increaseRollBonus').addEventListener('click',()=>changeRollModifier(1));
  $('presetAdvantage').addEventListener('click',()=>applyPreset('adv'));$('presetDisadvantage').addEventListener('click',()=>applyPreset('dis'));$('resetModifiers').addEventListener('click',()=>{$('poolModifier').value='none';$('rollBonus').value='0';refreshDiceBuilder();});
- $('copyResult').addEventListener('click',copyResult);$('repeatResult').addEventListener('click',()=>{if(lastRoll){$('formulaInput').value=formatFormulaForDisplay(lastRoll.formula);runFormula(lastRoll.formula,{label:'Repetição'});}});
+ $('copyResult').addEventListener('click',copyResult);$('repeatResult').addEventListener('click',()=>{if(lastRoll){$('formulaInput').value=formatFormulaForDisplay(lastRoll.formula);runFormula(lastRoll.formula,{...lastRoll.meta,label:'Repetição'});}});
  document.querySelectorAll('[data-appearance-mode]').forEach(button=>button.addEventListener('click',()=>setAppearanceMode(button.dataset.appearanceMode)));
  $('appearanceDie').addEventListener('change',event=>{cancelPendingImageEdit(false);appearanceDie=event.target.value;appearanceFace=DICE_FACE_VALUES[appearanceDie][0];renderAppearanceControls();drawScene();});
  $('appearanceFace').addEventListener('change',event=>{cancelPendingImageEdit(false);appearanceFace=Number(event.target.value);renderAppearanceControls();drawScene();});
