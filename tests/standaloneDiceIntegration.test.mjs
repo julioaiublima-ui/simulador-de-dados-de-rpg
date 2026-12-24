@@ -54,10 +54,11 @@ test('formula is generated from controls and the numeric modifier has dedicated 
   assert.doesNotMatch(inlineModule, /\$\('formulaInput'\)\.addEventListener\('input'/)
 })
 
-test('advantage formulas use readable labels in the UI while retaining the engine expression', () => {
+test('advantage formulas show only the dice expression without rule explanations', () => {
   assert.match(inlineModule, /function formatFormulaForDisplay\(formula\)/)
-  assert.match(inlineModule, /vantagem: mantém o maior/)
-  assert.match(inlineModule, /desvantagem: mantém o menor/)
+  assert.doesNotMatch(inlineModule, /vantagem: mantém o maior|desvantagem: mantém o menor/)
+  assert.match(inlineModule, /\.replace\(\/\(\\d\+d20\)\(\?:kh1\|kl1\)\/g,'\$1'\)/)
+  assert.match(inlineModule, /\$\('modifierNote'\)\.hidden=mode==='adv'\|\|mode==='dis'/)
   assert.match(inlineModule, /\$\('formulaInput'\)\.value=formatFormulaForDisplay\(formula\)/)
   assert.match(inlineModule, /runFormula\(buildFormulaFromControls\(\)\)/)
   assert.match(inlineModule, /formatFormulaForDisplay\(evaluation\.formula\)/)

@@ -714,8 +714,7 @@ function changeDieCount(key,delta){
 const MAX_ROLL_MODIFIER=999;
 function formatFormulaForDisplay(formula){
  return formula
-  .replace(/(\d+d20)kh1/g,'$1 (vantagem: mantém o maior)')
-  .replace(/(\d+d20)kl1/g,'$1 (desvantagem: mantém o menor)')
+  .replace(/(\d+d20)(?:kh1|kl1)/g,'$1')
   .replace(/\+/g,' + ')
   .replace(/-(?=\d)/g,' − ');
 }
@@ -737,8 +736,8 @@ function buildFormulaFromControls(){
  $('formulaInput').value=formatFormulaForDisplay(formula);
  let note='Fórmula montada automaticamente a partir das quantidades e do modificador.';
  if(mode==='highest')note='Rola todos os dados e usa somente o maior resultado no total. O modificador numérico é aplicado depois.';
- else if(mode==='adv'||mode==='dis')note=`Vantagem/desvantagem mantém o ${mode==='adv'?'maior':'menor'} entre os D20 rolados. O modificador numérico é aplicado separadamente.`;
  $('modifierNote').textContent=note;
+ $('modifierNote').hidden=mode==='adv'||mode==='dis';
  return formula;
 }
 function updateRollModifierStepper(disabled=isRolling){
