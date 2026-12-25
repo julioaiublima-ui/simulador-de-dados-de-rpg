@@ -315,6 +315,7 @@ details[open] .rotate-icon { transform:rotate(180deg); }
             <div class="appearance-image-meta"><img id="appearanceFaceTexturePreview" class="appearance-texture-preview" alt="Prévia da imagem da face" hidden><span id="appearanceFaceTextureName">Herdando a imagem de todas as faces</span></div>
             <div class="image-edit-actions">
               <button id="applyFaceTexture" class="texture-remove" type="button" hidden>Aplicar nesta face</button>
+              <button id="applyFaceTextureToAll" class="texture-remove" type="button" title="Aplica esta imagem em todas as faces e substitui imagens específicas já definidas" hidden>Aplicar em todas as faces</button>
               <button id="cancelFaceTexture" class="texture-remove" type="button" hidden>Cancelar edição</button>
               <button id="removeFaceTexture" class="texture-remove" type="button">Herdar imagem de todas as faces</button>
             </div>
@@ -562,6 +563,8 @@ function renderAppearanceControls(){
  renderImagePreview(pendingFaceImage||faceTexture?.imageId||appearance.texture,$('appearanceFaceTexturePreview'),$('appearanceFaceTextureName'),faceTexture?'Imagem desta face':'Herdando a imagem de todas as faces');
  $('appearanceFaceTexture').disabled=Boolean(pendingImageEdit);
  $('applyFaceTexture').hidden=!pendingFaceImage;
+ $('applyFaceTextureToAll').hidden=!pendingFaceImage;
+ $('applyFaceTextureToAll').disabled=imageSaving;
  $('cancelFaceTexture').hidden=!pendingFaceImage;
  $('cancelFaceTexture').disabled=imageSaving;
  $('removeFaceTexture').hidden=Boolean(pendingFaceImage);
@@ -927,17 +930,22 @@ function cancelPendingImageEdit(refresh=true){
 }
 async function applyPendingImage(target){
  const edit=pendingImageEdit;
- if(!edit||edit.target!==target)return;
- const button=target==='all'?'applyAppearanceTexture':'applyFaceTexture';
+ const applyFaceImageToAll=target==='all-faces-from-face'&&edit?.target==='face';
+ if(!edit||(edit.target!==target&&!applyFaceImageToAll))return;
+ const applyAll=target==='all'||applyFaceImageToAll;
+ const button=target==='all'?'applyAppearanceTexture':applyFaceImageToAll?'applyFaceTextureToAll':'applyFaceTexture';
  edit.saving=true;renderAppearanceControls();$(button).disabled=true;
  try{
   const reference=await storeDiceImage(edit.file,edit.file.name);
   textureImages.set(reference,edit.image);textureObjectUrls.set(reference,edit.objectUrl);textureNames.set(reference,edit.file.name);
   textureImages.delete(edit.previewReference);textureObjectUrls.delete(edit.previewReference);textureNames.delete(edit.previewReference);
   pendingImageEdit=null;
-  const next=target==='all'
+  let next=applyAll
    ?updateAppearance(appearanceSettings,edit.scope,edit.die,'texture',reference)
    :updateFaceTexture(appearanceSettings,edit.die,edit.face,{imageId:reference});
+  if(applyFaceImageToAll){
+   for(const face of DICE_FACE_VALUES[edit.die])next=removeFaceTexture(next,edit.die,face);
+  }
   replaceAppearanceSettings(next);
  }catch(error){
   console.error('Não foi possível salvar a imagem personalizada.',error);
@@ -1035,6 +1043,7 @@ function bindEvents(){
  $('removeAppearanceTexture').addEventListener('click',()=>updateAppearanceValue('texture',null));
  $('appearanceFaceTexture').addEventListener('change',event=>{const file=event.target.files?.[0];event.target.value='';stageAppearanceImage(file,'face');});
  $('applyFaceTexture').addEventListener('click',()=>applyPendingImage('face'));
+ $('applyFaceTextureToAll').addEventListener('click',()=>applyPendingImage('all-faces-from-face'));
  $('cancelFaceTexture').addEventListener('click',()=>cancelPendingImageEdit());
  $('removeFaceTexture').addEventListener('click',()=>replaceAppearanceSettings(removeFaceTexture(appearanceSettings,appearanceDie,appearanceFace)));
  $('resetAppearance').addEventListener('click',restoreAppearance);

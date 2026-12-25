@@ -104,3 +104,10 @@ test('highest result rule is passed into the dice engine and repeated with the s
   assert.match(inlineModule, /maior resultado entre todos/)
   assert.match(inlineModule, /const rule=lastRoll\.meta\.rule==='highest'\?/)
 })
+
+test('a face image can be applied to every face of the selected die', () => {
+  assert.match(page, /<button id="applyFaceTextureToAll"[^>]*>Aplicar em todas as faces<\/button>/)
+  assert.match(inlineModule, /applyPendingImage\('all-faces-from-face'\)/)
+  assert.match(inlineModule, /const applyFaceImageToAll=target==='all-faces-from-face'&&edit\?\.target==='face'/)
+  assert.match(inlineModule, /for\(const face of DICE_FACE_VALUES\[edit\.die\]\)next=removeFaceTexture\(next,edit\.die,face\)/)
+})
